@@ -1,68 +1,95 @@
 # QA Kit
 
-> **Pre-release. Not ready to install.**
+> **Pre-release. Not ready to install.** The checks are built. `/qa-init` and the other skills ship in a later phase of v0.1. [CHANGELOG.md](CHANGELOG.md) lists what is built.
 
-QA Kit gives a repository one source of truth for **what the product does** and **how each behaviour is proven**. It keeps that truth in step with the code.
+QA Kit keeps a record of what each feature does and how each behaviour is tested, and fails a check when the code, the record and the tests disagree.
 
-The chain it protects:
+## What you get
+
+- **One record and one case file for each feature.** The record says what the feature does, its rules, who can do what and where it lives. The case file lists its test cases, each with an ID such as `SIGN-01` that is never reused.
+- **A check fails when a record or a case file is incomplete.** `qa-check records` and `qa-check cases` name the check ID and the file.
+- **A commit that changes code must change its record**, or say why in a trailer. A commit that changes a linked case must change its test, or say why. A commit that deletes a case is blocked: you retire a case, you never delete it.
+- **A check fails when a browser test and a case lose their link.** Every Playwright test names a case, and every automated case names a test that exists.
+- **A coverage table** shows how each case is tested, and which critical cases are not automated.
+
+The chain QA Kit checks:
 
 ```
 code → feature record → test case → automated test → result
 ```
 
-Each link is checked by a script. No link depends on a person or an agent remembering it. A check that fails beats a rule that is written down.
+Each link is checked by a script, so no link depends on a person or an agent remembering it.
 
-QA Kit is a Claude Code plugin. Its skills wrap plain Node scripts, so every check also runs in a terminal, in a git hook and in CI.
+## Quick start
 
-The specification is [docs/SPEC.md](docs/SPEC.md); it is the only source of truth for formats, check IDs and behaviour. [CHANGELOG.md](CHANGELOG.md) lists what is built. For the current status and what comes next, see [docs/PROJECT-HUB.md](docs/PROJECT-HUB.md).
-
-## What it gives a repo
-
-- **Feature records.** One Markdown file per feature: what it does, its rules, who can do what, where it lives. A record is a `draft` until someone checks it against the code.
-- **Case files.** One YAML file per feature, next to its record. Each case has a stable ID (`SIGN-01`) that is never reused.
-- **Checks** (`qa-check`). Records, cases, the code → record map, and the links between cases and Playwright tests.
-- **Commit-time coupling.** A commit that changes code must change its record, or say why in a trailer. A commit that changes a linked case must change its test, or say why. A case is never deleted, only retired.
-- **A coverage view.** How each case is tested, and which critical cases are not automated.
-- **An adoption path** for an existing repo: draft records first, verified one at a time, and a baseline of existing gaps that only shrinks.
-
-## Relation to other kits
-
-| Kit | Question it answers | Relation to QA Kit |
-|---|---|---|
-| [`techsilon-oss/release-gate-kit`](https://github.com/techsilon-oss/release-gate-kit) | "Can I run the CI checks locally when CI cannot run?" | Independent. A repo may add `qa:check` to its release-gate checks |
-| [`techsilon-oss/govkit`](https://github.com/techsilon-oss/govkit) | "How does work move?" | Independent. QA Kit works without it. With it, QA Kit is one guardrail entry in `govkit.json`, and reads govkit's code → doc map format |
-| QA Kit | "What does the product do, and how is each behaviour proven?" | — |
-
-Dependencies run one way. Nothing in QA Kit names a consumer repo.
-
-## Install
-
-Run once per machine. In a Claude Code session (Claude Code 2.1.275 or later):
-
-```text
-/plugin install qa-kit --marketplace techsilon-oss/qa-kit
-```
-
-Or from a shell:
+None yet: QA Kit is not ready to install. When `/qa-init` ships, you install the plugin (Claude Code 2.1.275 or later) and run `/qa-init` in a repo:
 
 ```bash
 claude plugin marketplace add techsilon-oss/qa-kit
 claude plugin install qa-kit@qa-kit-marketplace
 ```
 
-Then run `/qa-init` in a repo. (`/qa-init` and the other skills ship in a later phase of v0.1; see [CHANGELOG.md](CHANGELOG.md).)
+Every check also runs without Claude Code, in a terminal, a git hook or CI: `node scripts/qa-check.mjs all` from the root of a repo that has `qa-kit.json`.
 
-Requirements: git and Node 22 or later. The checks need one package, `yaml`, as a dev dependency of the repo.
+## What it does on your machine
 
-## The limit
+These rows describe `qa-check`, the part that is built.
 
-The link checks give zero *link* drift: every browser test names a case, and every automated case names a test that exists. They cannot prove that a passing test checks the right thing. The commit-time check on linked cases and code review cover that.
+| | |
+|---|---|
+| **Reads** | The files git tracks (`git ls-files`), `qa-kit.json`, the code → record map (`scripts/source-doc-map.json` by default), and `qa-baseline.json` if it exists. `commit-msg` also reads the staged files and the commit message |
+| **Writes** | Nothing. `coverage` prints its table to the terminal |
+| **Runs** | `git` |
+| **Network** | None. Installing the plugin downloads QA Kit from GitHub |
+| **Never** | Commits, pushes, or changes a file |
+| **Depends on** | Node 22 or later, git, and one package, `yaml`, as a dev dependency of the repo |
 
-## Status
+**Pin a release.** No release is tagged yet. Until one is, pin by commit: copy `skills/qa-init/templates/scripts/qa-check.mjs` from the commit you choose into `scripts/qa-check.mjs` in your repo. Fix bugs here, never in the copy.
 
-Current status, decisions and session handoffs: [docs/PROJECT-HUB.md](docs/PROJECT-HUB.md). The plan to v0.1.0 and what each phase waits for: [docs/PRIORITY-ROADMAP.md](docs/PRIORITY-ROADMAP.md).
+## Uninstall
 
-## Developing QA Kit
+1. Delete `scripts/qa-check.mjs` and `qa-kit.json`.
+2. Remove the `qa-check commit-msg` line from your `commit-msg` hook, if you added it.
+3. If you installed the plugin, run `claude plugin uninstall qa-kit@qa-kit-marketplace`.
+
+Your feature records and case files stay where they are.
+
+## What is in it
+
+| Command | What it checks | Spec |
+|---|---|---|
+| `qa-check records` | Feature records (R1–R5) | [§6.1](docs/SPEC.md) |
+| `qa-check cases` | Case files (C1–C8) | [§6.2](docs/SPEC.md) |
+| `qa-check map` | The code → record map (M1–M3) | [§6.3](docs/SPEC.md) |
+| `qa-check links` | Browser tests ↔ cases (L1–L6), when the automation module is on | [§8.2](docs/SPEC.md) |
+| `qa-check coverage` | Prints the coverage table. Never fails | [§6.4](docs/SPEC.md) |
+| `qa-check all` | `records`, `cases`, `map`, and `links` when the automation module is on | [§6.5](docs/SPEC.md) |
+| `qa-check commit-msg <file>` | Commit-time coupling (K1, K2, K4), from the repo's `commit-msg` hook | [§7](docs/SPEC.md) |
+
+Run each one as `node scripts/qa-check.mjs <command>`. Exit 0 when every check passes, 1 on any problem.
+
+**The limit.** The link checks keep every test linked to a case, and every automated case linked to a test that exists. They cannot prove that a passing test checks the right thing. The commit-time check on linked cases, and code review, cover that.
+
+## The kit family
+
+These kits work alone. Each one solves one problem. [govkit](https://github.com/techsilon-oss/govkit) connects them when you use it.
+
+| Kit | What you get | Use it alone | With govkit |
+|---|---|---|---|
+| [govkit](https://github.com/techsilon-oss/govkit) | Guardrails for a repo: a protected branch flow, a doc-sync check, a status report, a decision register, and session rules for Claude Code. | Yes. | It is the hub. |
+| [release-gate-kit](https://github.com/techsilon-oss/release-gate-kit) | Your CI checks, run on your own machine when GitHub Actions can't run. It can post the result on the pull request. | Yes. Copy two files. | govkit installs a copy as its release-gate module. |
+| [docs-kit](https://github.com/techsilon-oss/docs-kit) | One place for every doc. A test fails when a doc is in the wrong place. Moving a doc fixes every link to it. | Yes. | govkit finds `docs-kit.json`. `/govkit-doctor` reports whether docs-kit is installed, and its version. `/govkit-session` lists the waiting pins and the how-tos due for review. |
+| [qa-kit](https://github.com/techsilon-oss/qa-kit) | A record for each feature and its test cases. A check fails when the code, the record and the tests disagree. Pre-release. | Yes. | Not connected yet ([govkit#65](https://github.com/techsilon-oss/govkit/issues/65)). |
+| [gh-runner-kit](https://github.com/techsilon-oss/gh-runner-kit) | GitHub Actions jobs on your own machines. A job moves to a GitHub-hosted runner when yours are off. | Yes. | Not connected. It works with any private repo in a GitHub organization. |
+
+## Docs
+
+- [docs/SPEC.md](docs/SPEC.md): the specification. It is the only source of truth for formats, check IDs and behaviour.
+- [How to write a record and a case file](skills/qa-init/templates/docs/features/README.md): the writing rules, the layer rule, linking and tiers, reliable browser tests, and the commit trailers. `/qa-init` will copy this file into your repo.
+- [CHANGELOG.md](CHANGELOG.md): what is built.
+- [docs/PROJECT-HUB.md](docs/PROJECT-HUB.md): status, decisions and session handoffs. [docs/PRIORITY-ROADMAP.md](docs/PRIORITY-ROADMAP.md): the plan to v0.1.0.
+
+## Develop
 
 ```bash
 npm install   # also points git at .githooks/
@@ -148,6 +175,12 @@ To fix it, set the secret (step 3 above), then re-run the failed job. The step f
 
 GitHub does not give repository secrets to a pull request from a fork. CI skips the step **Check private terms** on such a pull request, and `npm test` there prints "no private terms configured". Before you merge a pull request from a fork, run `npm run check:private-terms` on its branch locally. The check also runs again on `main` after the merge.
 
+QA Kit follows the [techsilon-oss kit standard](https://github.com/techsilon-oss/.github/blob/main/KIT-STANDARD.md).
+
 ## License
 
 MIT. Copyright Techsilon LLC. See [LICENSE](LICENSE).
+
+---
+
+Published by Techsilon LLC. Maintained by [@jisujit](https://github.com/jisujit). "qa-kit" and "Techsilon" are trademarks of Techsilon LLC: see [TRADEMARKS](https://github.com/techsilon-oss/.github/blob/main/TRADEMARKS.md).
