@@ -30,6 +30,12 @@ test('the manifest template declares every module of the spec, and every compani
   assert.deepEqual(Object.keys(m.sdlc), ['plan', 'beforePr', 'sessionClose']);
 });
 
+test('the workflow template needs Node only: no npm step', () => {
+  const steps = workflow().jobs['qa-check'].steps;
+  assert.ok(steps.some((s) => /qa-check\.mjs all/.test(s.run ?? '')));
+  for (const s of steps) assert.doesNotMatch(s.run ?? '', /\bnpm\b/, s.name ?? s.run);
+});
+
 test('qa-check reads the manifest template', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'qa-kit-template-'));
   t.after(() => removeTemp(root));

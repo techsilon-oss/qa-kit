@@ -12,3 +12,6 @@
 *.pdf binary
 *.woff binary
 *.woff2 binary
+
+# Built from src/qa-check.mjs by npm run build. Collapsed in diffs.
+skills/qa-init/templates/scripts/qa-check.mjs linguist-generated=true

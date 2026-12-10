@@ -39,7 +39,7 @@ The core is files and checks. It reads paths and text, not your code's language,
 **What it needs:**
 
 - Node 22 or later and git, on the developer's machine and in CI. Node is a tool here, like a linter. Your product does not need Node.
-- Nothing else. `qa-check.mjs` has its one package, `yaml`, built in, so a repository needs no `package.json` (§17; built in Phase 4b, and until then `yaml` is a dev dependency).
+- Nothing else. `qa-check.mjs` has its one package, `yaml`, built in, so a repository needs no `package.json` (§17).
 
 **Limits:**
 
@@ -664,7 +664,7 @@ A new repo skips step 2: it writes records as features are built.
 
 | Module | Needs |
 |---|---|
-| core (`vendored`) | `scripts/qa-check.mjs`, `scripts/qa-doctor.mjs`, the records README, the code map, `package.json` with the `qa:check` and `qa:doctor` scripts and the `yaml` package, a `commit-msg` hook that runs `qa-check commit-msg` (or `npm run qa:commit-msg`), and a CI file that runs `qa-check all` (or `npm run qa:check`) and `qa-check commit-range` |
+| core (`vendored`) | `scripts/qa-check.mjs`, `scripts/qa-doctor.mjs`, the records README, the code map, a `commit-msg` hook that runs `qa-check commit-msg`, and a CI file that runs `qa-check all` and `qa-check commit-range`. When the repo has a `package.json`: its `qa:check` and `qa:doctor` scripts. A hook or CI step may run an npm script instead (`qa:commit-msg`, `qa:check`, `qa:commit-range`) when `package.json` defines that script |
 | core (`native`) | An `evidence` entry for `records`, `cases`, `coupling` and `coverage`, and `links` when the automation module is on. Each is `npm run <script>` (the script must exist) or `commit-msg hook: <path>` (the file must exist) |
 | automation | `specGlob`, and a reader that this version builds |
 | index | The data index file |
@@ -753,7 +753,7 @@ Security scans are not a QA Kit companion. They belong to the security kit that 
 
 - Runners (`qa-check.mjs`, `qa-doctor.mjs`) use Node built-ins plus **one** dependency in `qa-check.mjs`: the `yaml` npm package, built into the vendored file. `qa-kit` pins its version. Verify the current version of `yaml` before you change the pin.
 - Node 22 or later.
-- **Decided (2026-12-10), built in Phase 4b:** `qa-check.mjs` ships as one file with `yaml` built in, so that a repository with no `package.json` (for example Java, .NET or Python) needs only Node. The readable source stays in `qa-kit`; a build step makes the vendored file, and CI checks that the file matches its source. Until Phase 4b, `yaml` is a dev dependency.
+- `qa-check.mjs` ships as one file with `yaml` built in, so that a repository with no `package.json` (for example Java, .NET or Python) needs only Node (decided 2026-12-10). The readable source is `src/qa-check.mjs` in `qa-kit`. `npm run build` makes the vendored file with esbuild, a pinned dev dependency; the file's header names the `yaml` version and carries its licence notice. `npm test` fails when the vendored file does not match a fresh build. Edit the source, never the vendored file.
 - Tests use `node:test`, with fixture repos under `test/fixtures/`. Every check ID (R1…L6, K1–K4) has a passing and a failing fixture.
 - Vendored files are copied verbatim into a repo, and the manifest records `vendoredVersion`. Fix bugs in `qa-kit`, never in a copy.
 - Messages are plain language: what, where, what to do.

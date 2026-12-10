@@ -43,10 +43,12 @@ const NATIVE_EVIDENCE = ['records', 'cases', 'coupling', 'coverage'];
 // The example feature that /qa-init installs (spec §8.4). Remove it after the first real feature.
 const exampleFeature = (featuresDir) => [`${featuresDir}/example.md`, `${featuresDir}/example.cases.yaml`, 'e2e/smoke/example.spec.ts'];
 
-// A hook or CI file runs the check when it names the script, or the npm script /qa-init adds.
-const RUNS_COMMIT_MSG = /qa-check(?:\.mjs)?["']?\s+commit-msg\b|\bqa:commit-msg\b/;
-const RUNS_ALL = /qa-check(?:\.mjs)?["']?\s+all\b|\bqa:check\b/;
-const RUNS_COMMIT_RANGE = /qa-check(?:\.mjs)?["']?\s+commit-range\b|\bqa:commit-range\b/;
+// A hook or CI file runs the check when it names the script, or names the npm
+// script /qa-init adds and package.json defines that script. A repo with no
+// package.json calls the script directly.
+const RUNS_COMMIT_MSG = { direct: /qa-check(?:\.mjs)?["']?\s+commit-msg\b/, npm: /\bqa:commit-msg\b/, script: 'qa:commit-msg' };
+const RUNS_ALL = { direct: /qa-check(?:\.mjs)?["']?\s+all\b/, npm: /\bqa:check\b/, script: 'qa:check' };
+const RUNS_COMMIT_RANGE = { direct: /qa-check(?:\.mjs)?["']?\s+commit-range\b/, npm: /\bqa:commit-range\b/, script: 'qa:commit-range' };
 const CI_FILES = ['azure-pipelines.yml', 'azure-pipelines.yaml', '.gitlab-ci.yml'];
 
 class UsageError extends Error {}
@@ -101,8 +103,9 @@ function hasScript(repo, name) {
   return isPlainObject(repo.pkg?.scripts) && isFilled(repo.pkg.scripts[name]);
 }
 
-function hasDependency(repo, name) {
-  return [repo.pkg?.dependencies, repo.pkg?.devDependencies].some((d) => isPlainObject(d) && name in d);
+// A hook or CI text runs a check (RUNS_*): directly, or through an npm script that package.json defines.
+function runsCheck(repo, text, runs) {
+  return runs.direct.test(text) || (runs.npm.test(text) && hasScript(repo, runs.script));
 }
 
 function git(root, args) {
@@ -142,18 +145,21 @@ function requirements(repo, name, mod) {
     if (repo.manifest.implementation === 'native') return nativeEvidence(repo);
     const hook = commitMsgHook(repo.root);
     const ci = ciTexts(repo.root);
+    // qa-check.mjs has "yaml" built in, so a repo with no package.json needs
+    // only Node. A repo that has one gets the npm scripts.
+    const npmScripts = repo.pkg === null ? [] : [
+      [hasScript(repo, 'qa:check'), 'the "qa:check" script in package.json'],
+      [hasScript(repo, 'qa:doctor'), 'the "qa:doctor" script in package.json'],
+    ];
     return [
       [hasFile(repo, 'scripts/qa-check.mjs'), 'scripts/qa-check.mjs'],
       [hasFile(repo, 'scripts/qa-doctor.mjs'), 'scripts/qa-doctor.mjs'],
       [hasFile(repo, `${settings.featuresDir}/${settings.readme}`), `${settings.featuresDir}/${settings.readme}`],
       [hasFile(repo, settings.codeMap), `${settings.codeMap} (the code map)`],
-      [repo.pkg !== null, 'package.json'],
-      [hasScript(repo, 'qa:check'), 'the "qa:check" script in package.json'],
-      [hasScript(repo, 'qa:doctor'), 'the "qa:doctor" script in package.json'],
-      [hasDependency(repo, 'yaml'), 'the "yaml" package in devDependencies'],
-      [hook !== null && RUNS_COMMIT_MSG.test(hook), 'a commit-msg hook that runs "qa-check commit-msg"'],
-      [ci.some((t) => RUNS_ALL.test(t)), 'a CI step that runs "qa-check all"'],
-      [ci.some((t) => RUNS_COMMIT_RANGE.test(t)), 'a CI step that runs "qa-check commit-range"'],
+      ...npmScripts,
+      [hook !== null && runsCheck(repo, hook, RUNS_COMMIT_MSG), 'a commit-msg hook that runs "qa-check commit-msg"'],
+      [ci.some((t) => runsCheck(repo, t, RUNS_ALL)), 'a CI step that runs "qa-check all"'],
+      [ci.some((t) => runsCheck(repo, t, RUNS_COMMIT_RANGE)), 'a CI step that runs "qa-check commit-range"'],
     ];
   }
   if (name === 'automation') {

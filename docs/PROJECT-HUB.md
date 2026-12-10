@@ -9,7 +9,7 @@ Last checked: 2026-12-10
 - **Stage:** pre-release. v0.1 is being built in phases on `dev`. Nothing is on `main` yet, and nothing is tagged. The README says "Pre-release. Not ready to install."
 - **Health:** run `npm test` for the test results, and see the latest CI run with `gh run list --branch dev --limit 1`. `claude plugin validate . --strict` checks the plugin manifests.
 - **Done:** Phases 0–4a. The spec ([`SPEC.md`](SPEC.md)), the private-terms guard and CI; `qa-check` with `records`, `cases`, `map` (with the baseline), `links`, `coverage`, `all`, `select`, `index`, `commit-msg` and `commit-range`; `qa-doctor`; the templates `docs/features/README.md`, `qa-kit.json`, the CI workflow, and the Playwright starter with the example feature. [`CHANGELOG.md`](../CHANGELOG.md) lists every addition and every spec change.
-- **Now:** Phase 4b: `yaml` built into `qa-check.mjs`, then `/qa-init` and `/qa-doctor` (see [`PRIORITY-ROADMAP.md`](PRIORITY-ROADMAP.md)).
+- **Now:** Phase 4b: `yaml` is built into `qa-check.mjs`, and the doctor works without npm. Next: `/qa-init` and `/qa-doctor` (see [`PRIORITY-ROADMAP.md`](PRIORITY-ROADMAP.md)).
 
 ## Key Decisions Log
 
@@ -55,7 +55,7 @@ Last checked: 2026-12-10
 2026-10-27 · `supabase-account` is skipped (this repo uses no Supabase). `versioning` is skipped until v0.1.0 (pre-release). Both reasons are recorded in `govkit.json`. · A skipped guardrail is a recorded decision, not a gap. · Active
 
 ### DEC-018: `yaml` is built into `qa-check.mjs`
-2026-12-10 · The vendored `qa-check.mjs` is one file with the `yaml` package built in, made by a build step from the readable source in `qa-kit`; CI checks that it matches. Built in Phase 4b. · A Java, .NET or Python repo then needs only Node, as spec §2.1 promises, with no `package.json`. The same pattern as a bundled JavaScript GitHub Action. · Active
+2026-12-10 · The vendored `qa-check.mjs` is one file with the `yaml` package built in, made by a build step from the readable source in `qa-kit`; CI checks that it matches. Built in Phase 4b: the source is `src/qa-check.mjs`, `npm run build` uses esbuild. · A Java, .NET or Python repo then needs only Node, as spec §2.1 promises, with no `package.json`. The same pattern as a bundled JavaScript GitHub Action. · Active
 
 ### DEC-017: The Phase 3b gate passed
 2026-12-10 · The sign-in and cleanup pattern of the starter has passed signed-in runs in a real repo: every test account signs in with `E2E_REQUIRE_ACCOUNTS=true`, and the suite passes. The owner confirmed it. · The gate kept an untried pattern from being copied into other repos. · Done

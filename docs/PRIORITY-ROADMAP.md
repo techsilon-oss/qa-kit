@@ -47,8 +47,8 @@ Phases 0–3a are done (see the hub). Each phase ends with `npm test` green, a r
 
 After Phase 4b the kit is usable: a `dev` → `main` PR makes it installable.
 
-- Build `qa-check.mjs` as one file with `yaml` built in (spec §17): the readable source in `qa-kit`, a build step, and a CI check that the vendored file matches its source. Check the current version of the bundler first.
-- The doctor: `package.json`, its scripts and the `yaml` package are needed only when the repo uses npm scripts (spec §14.1).
+- Done: `qa-check.mjs` is one file with `yaml` built in (spec §17): the source in `src/`, `npm run build`, and a test that the vendored file matches a fresh build.
+- Done: the doctor needs `package.json` and its scripts only when the repo has a `package.json`, and no longer asks for `yaml` (spec §14.1).
 - `/qa-init` writes the baseline (`unmapped` and `unlinkedSpecs`) from the repo as it is.
 - `skills/qa-init/SKILL.md`: preflight; questions with defaults (modules, paths, case prefix pattern, test accounts placeholder, the example feature); non-destructive, idempotent install; `package.json` script merge; optional `govkit.json` guardrail entry (spec §14.2); summary table.
 - `skills/qa-doctor/SKILL.md`.
