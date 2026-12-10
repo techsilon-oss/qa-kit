@@ -54,6 +54,9 @@ Last checked: 2026-12-10
 ### DEC-013: Guardrails skipped until they apply
 2026-10-27 · `supabase-account` is skipped (this repo uses no Supabase). `versioning` is skipped until v0.1.0 (pre-release). Both reasons are recorded in `govkit.json`. · A skipped guardrail is a recorded decision, not a gap. · Active
 
+### DEC-016: CI runs K3 too
+2026-12-10 · `qa-check commit-range` runs K1–K4. · Without K3 in CI, a baseline could grow through `--no-verify` or the web editor, and only review would notice. · Active
+
 ### DEC-015: Scope, core and modules (spec update of 2026-12-10)
 2026-12-10 · QA Kit is QA traceability. The core is always on. The automation, data index, results, documents and test-manager modules are opt-in. The data index is a versioned contract for other tools. Test-manager adapters only copy cases out. A reader for each test tool links tests, so the core works in any language. · The owner approved the scope and its exclusions (spec §2.4). · Active
 
@@ -66,7 +69,7 @@ Last checked: 2026-12-10
 - **Shipped:** the spec update (PR #4): scope, core and modules, data index, results, documents and test-manager adapters. Phase 3c: R6, C9, C10, `select`, `index` and I1.
 - **State:** tests and CI green on the Phase 3c branch.
 - **Next:** Phase 3b is still gated on the owner, and Phase 4 starts after it. Ask the owner whether Phase 4's parts that do not need the starter (manifest, doctor, `commit-range`) may start first.
-- **Then:** the owner OK'd it. Phase 4a shipped on its own branch, stacked on the Phase 3c branch: the baseline (M3 and L1 honour it, M4, K3), `commit-range`, `qa-doctor`, and the `qa-kit.json` and CI workflow templates. Open for the owner: whether `commit-range` should also run K3 (the spec says K1, K2, K4), and the §17 question of shipping `qa-check.mjs` with `yaml` built in, which `/qa-init` (Phase 4b) depends on.
+- **Then:** the owner OK'd it. Phase 4a shipped on its own branch, stacked on the Phase 3c branch: the baseline (M3 and L1 honour it, M4, K3), `commit-range`, `qa-doctor`, and the `qa-kit.json` and CI workflow templates. The owner decided that `commit-range` also runs K3 (DEC-016). Open for the owner: the §17 question of shipping `qa-check.mjs` with `yaml` built in, which `/qa-init` (Phase 4b) depends on.
 
 ### Session 1 — 2026-10-27 — Phases 0–3a, govkit adoption
 - **Shipped:** Phases 0–3a, on `dev` (see Current Status). Spec decisions DEC-001 to DEC-011. Fixed: `qa-check` now reads JSON files saved with a byte order mark.

@@ -34,6 +34,7 @@ All notable changes to QA Kit. The format follows [Keep a Changelog](https://kee
   - `qa-doctor.mjs` (vendored template): OK, SKIPPED, MISSING and PLANNED for each module and companion; what is installed but not declared; the draft count, the baseline size and the example feature as findings; `--ci`; `config`. Node built-ins only.
   - Templates for `/qa-init`: `qa-kit.json`, and the CI workflow `.github/workflows/qa-kit.yml`, which runs `qa-check all` and then `commit-range` over the right range. Tests run the workflow's range step with bash in real git repos.
   - Tests remove their temp repos with retries, and a folder that Windows still holds no longer fails a test.
+- `qa-check commit-range` also runs K3: the baseline at `<head>` may not hold a path that the baseline at `<base>` does not.
 
 ### Fixed
 
@@ -49,7 +50,8 @@ All notable changes to QA Kit. The format follows [Keep a Changelog](https://kee
 - **Manifest (§5.4):** `modules.automation.reader` replaces `runner`; modules `index`, `results`, `documents`, `testManager`; settings `allowed`, `tagRules`, `values`.
 - **New:** `qa-check select` (§6.6); readers for other test tools (§8.5); the data index module and I1 (§9); the results module (§10); the documents module (§11); test-manager adapters, Qase first, then Azure Test Plans (§12).
 - Sections 9–14 are now 13–18. Security scans are no longer a QA Kit companion (§16). Open question on shipping `qa-check.mjs` with `yaml` built in (§17). Roadmap updated (§18).
-- **Phase 4 details:** the layout lists `qa-baseline.json` and the CI workflow (§5.1). M4 also fails on a baseline file that cannot be read (§6.3). The CI workflow's `QA_TARGET_BRANCH`, a push with no previous tip, a missing target branch, the full-history checkout, and K3 at commit time only (§7.1). The doctor: what each module needs when on, where it finds the hook and the CI files, companions (`issue` may be `null`), what counts as installed but not declared, and the findings; `--ci` also fails without `qa-kit.json` (§14.1).
+- **Phase 4 details:** the layout lists `qa-baseline.json` and the CI workflow (§5.1). M4 also fails on a baseline file that cannot be read (§6.3). The CI workflow's `QA_TARGET_BRANCH`, a push with no previous tip, a missing target branch, and the full-history checkout (§7.1).
+- **K3 in CI:** `commit-range` runs K1–K4, K3 included, so a baseline that grows through `--no-verify` or the web editor is caught. The conformance rule now asks for K1–K4 in CI. (§7.1, §15) The doctor: what each module needs when on, where it finds the hook and the CI files, companions (`issue` may be `null`), what counts as installed but not declared, and the findings; `--ci` also fails without `qa-kit.json` (§14.1).
 
 - **Baseline:** `qa-baseline.json` holds two sorted lists, `unmapped` (code paths, for M3) and `unlinkedSpecs` (spec files, for L1). K3 blocks growth of either list. M4 reports stale entries in either list. (§6.3, §7)
 - **L1:** a linked file is every file that matches `specGlob`, is not under `unlinkedDirs`, and is not in `unlinkedSpecs`. New spec files must be linked from their first commit. (§8.2)

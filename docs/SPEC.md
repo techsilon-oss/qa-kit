@@ -421,9 +421,9 @@ Run from the repo's `commit-msg` hook (any hook system: `core.hooksPath`, Husky 
 
 ### 7.1 In CI — `qa-check commit-range <base> <head>`
 
-The commit-msg hook runs only on a machine that has it. A commit from the GitHub web editor, from a machine without the hooks, or made with `--no-verify` skips K1, K2 and K4. CI closes that gap.
+The commit-msg hook runs only on a machine that has it. A commit from the GitHub web editor, from a machine without the hooks, or made with `--no-verify` skips K1–K4. CI closes that gap.
 
-`qa-check commit-range <base> <head>` runs K1, K2 and K4 over the combined change of the range:
+`qa-check commit-range <base> <head>` runs K1–K4 over the combined change of the range:
 
 - The combined change is `git diff <base> <head>`. `<base>` takes the place of `HEAD`, and `<head>` takes the place of the staged copy.
 - A trailer in the message of any commit in `<base>..<head>` counts.
@@ -436,7 +436,7 @@ The CI workflow template (installed by `/qa-init`) runs it on every push and eve
 - A push to the target branch whose previous tip is not in the history (a first push, or a force push) has no range. The step prints a warning and passes.
 - If the target branch does not exist on `origin`, the step fails and says to set `QA_TARGET_BRANCH`.
 - The workflow checks out the full history (`fetch-depth: 0`). With a shallow clone, `<base>` is not a commit, and `commit-range` fails with a usage error.
-- K3 runs at commit time only. A baseline that grows without the hook is caught at review, and M4 reports any entry that is no longer needed.
+- K3 compares the baseline at `<base>` with the baseline at `<head>`. A path added and removed again within the range passes.
 
 ## 8. Automation module
 
@@ -711,7 +711,7 @@ A repo **conforms** to QA Kit v0.1 when:
 
 1. Its records and case files meet §5 (key names and paths may differ, through settings).
 2. Checks equivalent to R1–R6, C1–C10, M1–M3, L1–L6, and I1 when the data index is on, run in CI or in the release gate, and fail the run. R6, C9 and C10 apply only when their settings are set.
-3. K1, K2, K3 and K4 run at commit time, and K1, K2 and K4 also run in CI over each push and pull request (§7.1).
+3. K1–K4 run at commit time, and also in CI over each push and pull request (§7.1).
 4. A coverage view exists.
 5. `qa-kit.json` declares the state, and the doctor reports no MISSING.
 

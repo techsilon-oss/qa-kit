@@ -17,7 +17,7 @@
 //                                         commit-time coupling (K1–K4); run it
 //                                         from the commit-msg hook with the hook's $1
 //   node scripts/qa-check.mjs commit-range <base> <head>
-//                                         K1, K2 and K4 over the combined change of a
+//                                         K1–K4 over the combined change of a
 //                                         range of commits; run it in CI
 //
 // Options:
@@ -1058,7 +1058,7 @@ function writeIndex(cfg) {
   return 0;
 }
 
-// ── commit-msg (K1–K4) and commit-range (K1, K2, K4) ─────────────────────────
+// ── commit-msg and commit-range: K1–K4 ───────────────────────────────────────
 //
 // commit-msg runs from the repo's commit-msg hook. It reads the staged files and
 // their staged content (git show :<path>), and compares them with HEAD.
@@ -1292,7 +1292,7 @@ function checkK2(cfg, change, message, report) {
   }
 }
 
-// K3: the staged baseline holds no path that the baseline at HEAD does not. Commit time only.
+// K3: the baseline after the change holds no path that the baseline before it does not.
 function checkK3(cfg, change, report) {
   const rel = cfg.settings.baseline;
   if (!change.files('ACMR').includes(rel)) return;
@@ -1369,7 +1369,7 @@ function commitMsg(cfg, messageFile) {
   return printCoupling('commit-msg', report, notes, 'commit blocked, ');
 }
 
-// K1, K2 and K4 over the combined change of <base>..<head>. A trailer in the
+// K1–K4 over the combined change of <base>..<head>. A trailer in the
 // message of any commit in the range counts. Merge commits are skipped.
 function commitRange(cfg, base, head) {
   for (const rev of [base, head]) {
@@ -1388,6 +1388,7 @@ function commitRange(cfg, base, head) {
   const change = rangeChange(cfg.root, base, head);
   checkK1(cfg, change, message, report, notes);
   checkK2(cfg, change, message, report);
+  checkK3(cfg, change, report);
   checkK4(cfg, change, report);
   return printCoupling('commit-range', report, notes, '');
 }
