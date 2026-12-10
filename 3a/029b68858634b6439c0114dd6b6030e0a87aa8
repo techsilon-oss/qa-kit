@@ -1,0 +1,27 @@
+CHANGELOG.md
+  s_ea61bafd530159::t_f83f0ccae74253 28-36,46,51,53,55
+CLAUDE.md
+  s_ea61bafd530159::t_26dfe467362cfa 8
+README.md
+  s_ea61bafd530159::t_43faeb87e8322c 5,23-42
+docs/PRIORITY-ROADMAP.md
+  s_ea61bafd530159::t_9564347208054b 13,20-26,41-42,46,51,57,68,83,90
+docs/SPEC.md
+  s_ea61bafd530159::t_32f6cf3ab97b8b 1-3,7-8,19,25-42,44,46-48,50,52-86,93-94,103-104,124-130,161-163,169,199,202,218-219,233,238-241,257-260,284,299,315-316,377-392,486,489,492,505,508-608,620,622,635,637,649,666,682,687,706,719-721,725,732,736-739
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3a029b68858634b6439c0114dd6b6030e0a87aa8",
+  "prompts": {},
+  "sessions": {
+    "s_ea61bafd530159": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c5c86d34-9541-423a-9811-4d9ea0436e93",
+        "model": "unknown"
+      },
+      "human_author": "Sujit Gangadharan <45203324+jisujit@users.noreply.github.com>"
+    }
+  }
+}
