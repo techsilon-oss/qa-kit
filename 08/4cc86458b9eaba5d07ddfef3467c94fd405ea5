@@ -1,0 +1,57 @@
+.github/workflows/ci.yml
+  s_ea61bafd530159::t_26c88d07c12256 39-41
+CHANGELOG.md
+  s_ea61bafd530159::t_866c202a34a44a 38-41,58-59
+docs/PRIORITY-ROADMAP.md
+  s_ea61bafd530159::t_bcfe5823181ac8 15-16,28,30,46,50-51
+docs/PROJECT-HUB.md
+  s_ea61bafd530159::t_34d4ba6d028745 11-12,57-62,78-79
+docs/SPEC.md
+  s_ea61bafd530159::t_a9e7c4a433b319 42,495-497,499,502-505,754,756
+package-lock.json
+  s_ea61bafd530159::t_0cbb33a1ff1c10 12-14,17-32,37-457
+package.json
+  s_ea61bafd530159::t_79044164c74264 15,27-29
+release-gate.config.json
+  s_ea61bafd530159::t_84fafd269b6ccb 5-6
+skills/qa-init/templates/docs/features/README.md
+  s_ea61bafd530159::t_766b6e464745b1 123-143,151
+skills/qa-init/templates/docs/features/example.cases.yaml
+  s_ea61bafd530159::t_88db529993c935 1-11
+skills/qa-init/templates/docs/features/example.md
+  s_ea61bafd530159::t_7189c2823cb485 1-52
+skills/qa-init/templates/e2e/.auth/.gitignore
+  s_ea61bafd530159::t_9b0b86b8f02d5c 1-3
+skills/qa-init/templates/e2e/auth.setup.ts
+  s_ea61bafd530159::t_ed72b2b163bb6f 1-28
+skills/qa-init/templates/e2e/smoke/example.spec.ts
+  s_ea61bafd530159::t_e261a6d436a4f3 1-12
+skills/qa-init/templates/e2e/support/accounts.ts
+  s_ea61bafd530159::t_c4404835793e1c 1-64
+skills/qa-init/templates/e2e/support/cleanup.ts
+  s_ea61bafd530159::t_927e0952467c84 1-89
+skills/qa-init/templates/e2e/support/test.ts
+  s_ea61bafd530159::t_5bae722e30bb3b 1-44
+skills/qa-init/templates/playwright.config.ts
+  s_ea61bafd530159::t_7750629fb344d3 1-47
+test/starter.test.mjs
+  s_ea61bafd530159::t_f67828fa17022e 1-187
+tsconfig.templates.json
+  s_ea61bafd530159::t_38884f6161d493 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "084cc86458b9eaba5d07ddfef3467c94fd405ea5",
+  "prompts": {},
+  "sessions": {
+    "s_ea61bafd530159": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c5c86d34-9541-423a-9811-4d9ea0436e93",
+        "model": "unknown"
+      },
+      "human_author": "Sujit Gangadharan <45203324+jisujit@users.noreply.github.com>"
+    }
+  }
+}
