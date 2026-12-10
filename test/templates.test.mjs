@@ -45,7 +45,7 @@ test('qa-check reads the manifest template', (t) => {
 
 // ── The CI workflow ──────────────────────────────────────────────────────────
 
-const rangeStep = () => workflow().jobs['qa-check'].steps.find((s) => /K1, K2, K4/.test(s.name ?? ''));
+const rangeStep = () => workflow().jobs['qa-check'].steps.find((s) => /K1–K4/.test(s.name ?? ''));
 
 test('the workflow fetches the full history and runs qa-check all, then commit-range', () => {
   const wf = workflow();

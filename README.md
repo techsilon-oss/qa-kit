@@ -87,7 +87,7 @@ Your feature records and case files stay where they are.
 | `qa-check select` | Picks cases by feature, priority, type, role or tag. Prints IDs, a test plan, or a filter pattern for your test tool. Never fails, except on a bad option | [§6.6](docs/SPEC.md) |
 | `qa-check index` | Writes the data index. With `--check`, fails (I1) when the index is not current | [§9](docs/SPEC.md) |
 | `qa-check commit-msg <file>` | Commit-time coupling (K1–K4), from the repo's `commit-msg` hook | [§7](docs/SPEC.md) |
-| `qa-check commit-range <base> <head>` | K1, K2 and K4 over a range of commits, in CI. Catches a commit that skipped the hook | [§7.1](docs/SPEC.md) |
+| `qa-check commit-range <base> <head>` | K1–K4 over a range of commits, in CI. Catches a commit that skipped the hook | [§7.1](docs/SPEC.md) |
 
 Run each one as `node scripts/qa-check.mjs <command>`. Exit 0 when every check passes, 1 on any problem.
 

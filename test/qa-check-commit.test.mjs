@@ -1,5 +1,5 @@
 // Commit-time coupling: qa-check commit-msg (K1–K4), and qa-check commit-range
-// (K1, K2, K4 in CI).
+// (K1–K4 in CI).
 //
 // Each test builds a real git repo from test/fixtures/pass, commits it, changes
 // and stages files, and runs the check against a commit message file or a range.
@@ -406,6 +406,27 @@ test('commit-range K2 fails: a linked case changes in the range, and its spec do
   });
   commitAll(root, 'docs: reword SIGN-01');
   assertBlocked(range(root, base), 'K2', /SIGN-01: The range .* changes its steps, but the linked test e2e\/smoke\/sign-in\.spec\.ts is not changed in the range\./);
+});
+
+test('commit-range K3 fails: the baseline grows in the range', (t) => {
+  const root = repoWithBaseline(t);
+  const base = tip(root);
+  writeBaseline(root, ['src/legacy/report.ts', 'src/search/index.ts'], ['e2e/old.spec.ts']);
+  commitAll(root, 'chore: add to the baseline');
+  const r = range(root, base);
+  assertBlocked(r, 'K3', /^qa-baseline\.json: The range [0-9a-f]{40}\.\.HEAD adds src\/search\/index\.ts to "unmapped"\. The baseline only shrinks/);
+  assert.equal(r.problems.length, 1);
+});
+
+test('commit-range K3 passes: a path added and removed again within the range', (t) => {
+  const root = repoWithBaseline(t);
+  const base = tip(root);
+  writeBaseline(root, ['src/legacy/report.ts', 'src/search/index.ts'], ['e2e/old.spec.ts']);
+  commitAll(root, 'chore: add to the baseline');
+  writeBaseline(root, [], ['e2e/old.spec.ts']);
+  commitAll(root, 'chore: shrink the baseline');
+  const r = range(root, base);
+  assert.equal(r.code, 0, r.output);
 });
 
 test('commit-range K4 fails: a case removed in the range', (t) => {
