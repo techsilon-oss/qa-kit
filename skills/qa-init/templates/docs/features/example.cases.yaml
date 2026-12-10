@@ -1,0 +1,11 @@
+feature: example
+cases:
+  - id: EXMP-01
+    title: The home page shows its main heading
+    priority: P1
+    type: automated
+    automated_by: e2e/smoke/example.spec.ts
+    steps:
+      - action: Open the home page.
+        expected: The page shows its main heading.
+    tags: [smoke]

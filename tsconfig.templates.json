@@ -1,0 +1,15 @@
+{
+  "//": "Type-checks the TypeScript templates against the installed Playwright version (npm run typecheck:templates).",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": ["skills/qa-init/templates/**/*.ts"]
+}

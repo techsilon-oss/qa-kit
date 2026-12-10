@@ -120,6 +120,27 @@ Every test in a spec file must name a case, except in the folders listed in `unl
 
 New tests start in nightly. Move a test to smoke only when it is critical, fast, and has passed many runs in a row.
 
+### Start signed in, and clean up
+
+Import `test` and `expect` from `e2e/support/test.ts`, not from `@playwright/test`:
+
+```ts
+import { test, expect } from "../support/test";
+
+test.use({ account: "member" }); // start signed in as the test member
+
+test("ORD-01 A member places an order", async ({ page, cleanup }) => {
+  const id = await placeOrder(page);
+  cleanup.add(() => deleteTestData("orders", [id]), "the order");
+  await expect(page.getByRole("heading", { name: "Order placed" })).toBeVisible();
+});
+```
+
+- **The accounts** are in `e2e/support/accounts.ts`, with your sign-in steps in `signIn()`. Their password comes from `E2E_PASSWORD`.
+- **Without `E2E_PASSWORD`**, a test that starts signed in skips. **In CI**, set `E2E_REQUIRE_ACCOUNTS=true`, so it fails instead of skipping.
+- **Cleanup steps** run after the test, pass or fail, newest first. Every step runs, even if one fails, and the test then fails with a list of what was left behind.
+- **Cleanup runs only against a host in `ALLOWED_CLEANUP_HOSTS`** (`e2e/support/cleanup.ts`). It deletes through `E2E_CLEANUP_URL`, or else `E2E_BASE_URL`. Write `deleteTestData()` there for your app.
+
 ### Write reliable browser tests
 
 - Check the page's own content, not only the URL. A URL check can pass in the moment before a redirect.
@@ -127,7 +148,7 @@ New tests start in nightly. Move a test to smoke only when it is critical, fast,
 - Use no fixed waits. Use assertions that wait.
 - Sign in only as dedicated test accounts. Never as a real person.
 - Remove the data each test creates. Never call a full data reset.
-- Let cleanup run only in the environment the adapter allows.
+- Let cleanup run only in the environment that `e2e/support/cleanup.ts` allows.
 - Treat red as broken. Fix a flaky test, or quarantine it with `test.fixme` and an issue, within one working day.
 
 ## Commit with a record or a reason

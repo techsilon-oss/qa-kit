@@ -12,8 +12,8 @@ Phases 0–3a are done (see the hub). Each phase ends with `npm test` green, a r
 |---|---|---|
 | **3c** | Core additions from the spec update of 2026-12-10: R6, C9, C10, `qa-check select`, the data index and I1, `reader` in the manifest | **Done** 2026-12-10 |
 | **4a** | Baseline (M4, K3), `commit-range`, the doctor, the manifest and CI workflow templates: the parts of Phase 4 that do not need the starter | **Done** 2026-12-10 (the owner OK'd starting it before 3b) |
-| **3b** | Playwright starter | **Gated:** the owner confirms that the sign-in and cleanup pattern has passed signed-in runs in a real repo |
-| **4b** | `/qa-init` and `/qa-doctor` skills | Phase 3b is done (`/qa-init` installs the starter and the example feature) |
+| **3b** | Playwright starter | **Done** 2026-12-10. The owner confirmed the gate: the sign-in and cleanup pattern passes signed-in runs in a real repo |
+| **4b** | `yaml` built into `qa-check.mjs`; `/qa-init` and `/qa-doctor` skills | Phase 3b is done |
 | **5** | Authoring skills | Phase 4b is done |
 | **6** | Prove it end to end | Phase 5 is done |
 | **7** | Release preparation | Phase 6 is done |
@@ -25,9 +25,9 @@ Phases 0–3a are done (see the hub). Each phase ends with `npm test` green, a r
 - The data index: `qa-check index` and `index --check` (I1), with the format of spec §9 and a test that every field is present.
 - The manifest key `modules.automation.reader` (was `runner`), and the planned modules `index`, `results`, `documents`, `testManager` (spec §5.4).
 
-### Phase 3b — Playwright starter (gated)
+### Phase 3b — Playwright starter — done
 
-**Why gated:** the starter is copied into other repos. A sign-in and cleanup pattern that has never signed in for real must not ship.
+**Why it was gated:** the starter is copied into other repos. A sign-in and cleanup pattern that has never signed in for real must not ship. The owner confirmed the gate on 2026-12-10.
 
 - Templates (spec §8.4): `playwright.config.ts`, `e2e/support/accounts.ts`, `e2e/auth.setup.ts`, `e2e/support/test.ts`, `e2e/support/cleanup.ts`, `e2e/smoke/example.spec.ts`.
 - Unit tests for `Cleanup` (order, every step runs, the report) and for the environment guard.
@@ -43,10 +43,12 @@ Phases 0–3a are done (see the hub). Each phase ends with `npm test` green, a r
 - `qa-check commit-range <base> <head>` (spec §7.1), with tests in real git repos, including a commit made with `--no-verify` that the range then catches.
 - The CI workflow template, with its range step tested in real git repos.
 
-### Phase 4b — `/qa-init` and `/qa-doctor`
+### Phase 4b — `yaml` built in; `/qa-init` and `/qa-doctor`
 
 After Phase 4b the kit is usable: a `dev` → `main` PR makes it installable.
 
+- Build `qa-check.mjs` as one file with `yaml` built in (spec §17): the readable source in `qa-kit`, a build step, and a CI check that the vendored file matches its source. Check the current version of the bundler first.
+- The doctor: `package.json`, its scripts and the `yaml` package are needed only when the repo uses npm scripts (spec §14.1).
 - `/qa-init` writes the baseline (`unmapped` and `unlinkedSpecs`) from the repo as it is.
 - `skills/qa-init/SKILL.md`: preflight; questions with defaults (modules, paths, case prefix pattern, test accounts placeholder, the example feature); non-destructive, idempotent install; `package.json` script merge; optional `govkit.json` guardrail entry (spec §14.2); summary table.
 - `skills/qa-doctor/SKILL.md`.
