@@ -3,12 +3,16 @@
 // techsilon-oss/qa-kit, never in a copy.
 //
 // Usage (from the repo root):
-//   node scripts/qa-check.mjs records     feature records (R1–R5)
-//   node scripts/qa-check.mjs cases       case files (C1–C8)
+//   node scripts/qa-check.mjs records     feature records (R1–R6)
+//   node scripts/qa-check.mjs cases       case files (C1–C10)
 //   node scripts/qa-check.mjs map         the code → record map (M1–M3)
 //   node scripts/qa-check.mjs links       browser tests ↔ cases (L1–L6), when the automation module is on
 //   node scripts/qa-check.mjs coverage    a Markdown coverage table; never fails
-//   node scripts/qa-check.mjs all         records, cases, map, and links when the automation module is on
+//   node scripts/qa-check.mjs all         records, cases, map, and links and index --check when their module is on
+//   node scripts/qa-check.mjs select [--feature <id>] [--priority P0,P1] [--type <type>] [--role <role>] [--tag <tag>] [--format ids|plan|grep]
+//                                         pick cases for a test plan or a test run
+//   node scripts/qa-check.mjs index [--check]
+//                                         write the data index; with --check, fail (I1) when it is not current
 //   node scripts/qa-check.mjs commit-msg <file>
 //                                         commit-time coupling (K1, K2, K4); run it
 //                                         from the commit-msg hook with the hook's $1
@@ -22,7 +26,7 @@
 // Dependencies: Node 22+ built-ins, git, and the "yaml" package.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 
@@ -43,6 +47,7 @@ const DEFAULT_SETTINGS = {
       casePrefix: 'case_prefix',
       owner: 'owner',
       status: 'status',
+      journeys: 'journeys',
     },
     requiredSections: [
       'What it does',
@@ -64,11 +69,19 @@ const DEFAULT_SETTINGS = {
   testFilePatterns: ['*.test.*', '*.spec.*'],
   baseline: 'qa-baseline.json',
   trailers: { recordReviewed: 'Docs-Reviewed', testReviewed: 'Test-Reviewed' },
+  // An empty list allows any value (C10).
+  allowed: { roles: [], environments: [] },
+  // [{ "tag": "money", "priority": "P0" }]: a case with the tag needs that priority or higher (C9).
+  tagRules: [],
+  // The values file for value tokens {{value:<key>}} (R6). null: tokens are plain text.
+  values: { file: null },
 };
 
 const RECORD_STATUSES = ['active', 'draft', 'retired'];
-const PRIORITIES = ['P0', 'P1', 'P2'];
+const PRIORITIES = ['P0', 'P1', 'P2']; // highest first
 const CASE_TYPES = ['manual', 'api', 'automated'];
+const READERS = ['playwright'];
+const INDEX_SCHEMA_VERSION = 1;
 
 function isPlainObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -98,16 +111,36 @@ function loadConfig(root) {
   }
   const settings = mergeDeep(DEFAULT_SETTINGS, manifest.settings);
   const automation = manifest.modules?.automation ?? {};
+  const index = manifest.modules?.index ?? {};
+  const reader = automation.reader ?? 'playwright';
+  if (automation.enabled === true && !READERS.includes(reader)) {
+    throw new UsageError(`modules.automation.reader is "${reader}", and no reader of that name is built yet. Use one of: ${READERS.join(', ')}.`);
+  }
   return {
     root,
     settings,
     caseIdRe: new RegExp(settings.caseIdPattern),
+    tagRules: loadTagRules(settings.tagRules),
     automation: {
       enabled: automation.enabled === true,
+      reader,
       specGlob: automation.specGlob ?? null,
       unlinkedDirs: toList(automation.unlinkedDirs).filter((d) => typeof d === 'string'),
     },
+    index: {
+      enabled: index.enabled === true,
+      file: typeof index.file === 'string' && index.file ? index.file : 'qa-index.json',
+    },
   };
+}
+
+function loadTagRules(rules) {
+  return toList(rules).map((r, i) => {
+    if (!isPlainObject(r) || typeof r.tag !== 'string' || !r.tag || !PRIORITIES.includes(r.priority)) {
+      throw new UsageError(`settings.tagRules entry ${i + 1} in ${MANIFEST} is not valid. Write it as { "tag": "<tag>", "priority": "P0" }, with priority P0, P1 or P2.`);
+    }
+    return { tag: r.tag, priority: r.priority };
+  });
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -187,15 +220,26 @@ function parseFrontmatter(text) {
   if (lines[0].trim() !== '---') return { error: 'no frontmatter' };
   const end = lines.findIndex((l, i) => i > 0 && l.trim() === '---');
   if (end === -1) return { error: 'the frontmatter has no closing "---" line' };
+  const yamlText = lines.slice(1, end).join('\n');
   let data;
   try {
-    data = parseYaml(lines.slice(1, end).join('\n'));
+    data = parseYaml(yamlText);
   } catch (err) {
     return { error: `the frontmatter is not valid YAML (${err.message.split('\n')[0]})` };
   }
   if (data === null || data === undefined) data = {};
   if (!isPlainObject(data)) return { error: 'the frontmatter is not a list of "key: value" lines' };
-  return { data, body: lines.slice(end + 1), bodyStart: end + 2 };
+  return { data, yamlText, body: lines.slice(end + 1), bodyStart: end + 2 };
+}
+
+// The frontmatter with every value read as text, so "version: 1.0" stays "1.0".
+function frontmatterAsText(fm) {
+  try {
+    const data = parseYaml(fm.yamlText, { schema: 'failsafe' });
+    return isPlainObject(data) ? data : {};
+  } catch {
+    return {};
+  }
 }
 
 function loadFeatures(cfg) {
@@ -301,6 +345,69 @@ function checkRecords(cfg, features, report) {
     if (!caseFileIds.has(r.featureId)) {
       report.add('R5', r.rel, `The record has no case file. Create ${features.dirRel}/${r.featureId}${settings.casesSuffix}.`);
     }
+  }
+
+  checkValueTokens(cfg, features, report);
+}
+
+// ── R6: value tokens ─────────────────────────────────────────────────────────
+
+// {{value:<key>}}, with optional spaces inside the braces. A key is letters,
+// digits, "_", "-" and "." (a path into the values file).
+const VALUE_TOKEN = /\{\{\s*value:\s*([A-Za-z0-9_.-]+)\s*\}\}/g;
+
+function loadValues(cfg, report) {
+  const rel = cfg.settings.values?.file;
+  if (isBlank(rel)) return null;
+  const path = join(cfg.root, rel);
+  if (!existsSync(path)) {
+    report.add('R6', rel, `The values file does not exist. Create it, or set settings.values.file in ${MANIFEST} to the right path, or to null to switch value tokens off.`);
+    return null;
+  }
+  let data;
+  try {
+    data = parseYaml(readText(path));
+  } catch (err) {
+    report.add('R6', rel, `The values file is not valid JSON or YAML (${err.message.split('\n')[0]}). Fix the syntax.`);
+    return null;
+  }
+  if (!isPlainObject(data)) {
+    report.add('R6', rel, 'The values file is not a map of keys to values. Write it as { "<key>": <value> }.');
+    return null;
+  }
+  return data;
+}
+
+// A key is first looked up as written, then as a path: "refunds.windowDays" → values.refunds.windowDays.
+function hasValue(values, key) {
+  if (Object.hasOwn(values, key)) return true;
+  let at = values;
+  for (const part of key.split('.')) {
+    if (!isPlainObject(at) || !Object.hasOwn(at, part)) return false;
+    at = at[part];
+  }
+  return true;
+}
+
+function checkValueTokens(cfg, features, report) {
+  if (isBlank(cfg.settings.values?.file)) return;
+  const values = loadValues(cfg, report);
+  if (!values) return;
+  for (const r of features.records) {
+    if (r.fm.error) continue;
+    let inFence = false;
+    r.fm.body.forEach((line, i) => {
+      if (/^\s*(```|~~~)/.test(line)) {
+        inFence = !inFence;
+        return;
+      }
+      if (inFence) return;
+      for (const m of line.matchAll(VALUE_TOKEN)) {
+        if (!hasValue(values, m[1])) {
+          report.add('R6', `${r.rel}:${r.fm.bodyStart + i}`, `The value token {{value:${m[1]}}} names a key that ${cfg.settings.values.file} does not have. Add the key to the values file, or fix the token.`);
+        }
+      }
+    });
   }
 }
 
@@ -415,6 +522,31 @@ function checkCase(cfg, file, c, index, prefix, seen, report) {
         }
       }
     });
+  }
+
+  if (c.status === 'retired') return;
+
+  // C9: a tag that requires a priority. A lower priority has a higher index in PRIORITIES.
+  const tags = toList(c.tags).map(String);
+  if (PRIORITIES.includes(c.priority)) {
+    for (const rule of cfg.tagRules) {
+      if (tags.includes(rule.tag) && PRIORITIES.indexOf(c.priority) > PRIORITIES.indexOf(rule.priority)) {
+        report.add('C9', label, `The case has the tag "${rule.tag}", which requires priority ${rule.priority} or higher, but its priority is ${c.priority}. Raise the priority, or remove the tag.`);
+      }
+    }
+  }
+
+  // C10: allowed roles and environments. An empty list allows any value.
+  const { roles: allowedRoles, environments: allowedEnvs } = cfg.settings.allowed ?? {};
+  if (Array.isArray(allowedRoles) && allowedRoles.length > 0) {
+    for (const role of toList(c.roles).map(String)) {
+      if (!allowedRoles.includes(role)) {
+        report.add('C10', label, `The role "${role}" is not in settings.allowed.roles (${allowedRoles.join(', ')}). Use one of them, or add it to the list in ${MANIFEST}.`);
+      }
+    }
+  }
+  if (Array.isArray(allowedEnvs) && allowedEnvs.length > 0 && !isBlank(c.environment) && !allowedEnvs.includes(String(c.environment))) {
+    report.add('C10', label, `The environment "${c.environment}" is not in settings.allowed.environments (${allowedEnvs.join(', ')}). Use one of them, or add it to the list in ${MANIFEST}.`);
   }
 }
 
@@ -677,6 +809,205 @@ function coverage(cfg, features) {
   return lines.join('\n');
 }
 
+// ── select ───────────────────────────────────────────────────────────────────
+
+const SELECT_FORMATS = ['ids', 'plan', 'grep'];
+
+// Each filter value may be "P0,P1" and the filter may be given more than once.
+function filterValues(flags, name) {
+  return (flags[name] ?? []).flatMap((v) => v.split(',')).map((v) => v.trim()).filter(Boolean);
+}
+
+// Every case that can be read, in feature order, then file order, with its feature.
+function allCases(features) {
+  const recordsById = new Map(features.records.map((r) => [r.featureId, r]));
+  const out = [];
+  for (const f of [...features.caseFiles].sort((a, b) => a.featureId.localeCompare(b.featureId))) {
+    const record = recordsById.get(f.featureId);
+    const featureTitle = record && !record.fm.error && !isBlank(record.title) ? String(record.title) : null;
+    for (const c of casesOf(f)) {
+      if (isPlainObject(c) && typeof c.id === 'string' && c.id) out.push({ c, featureId: f.featureId, featureTitle });
+    }
+  }
+  return out;
+}
+
+function selectCases(cfg, features, flags) {
+  const featureIds = filterValues(flags, 'feature');
+  const priorities = filterValues(flags, 'priority');
+  const types = filterValues(flags, 'type');
+  const roles = filterValues(flags, 'role');
+  const tags = filterValues(flags, 'tag');
+  const formats = filterValues(flags, 'format');
+
+  for (const p of priorities) if (!PRIORITIES.includes(p)) throw new UsageError(`--priority "${p}" is not a priority. Use P0, P1 or P2.`);
+  for (const t of types) if (!CASE_TYPES.includes(t)) throw new UsageError(`--type "${t}" is not a case type. Use manual, api or automated.`);
+  if (formats.length > 1) throw new UsageError('Give --format once.');
+  const format = formats[0] ?? 'ids';
+  if (!SELECT_FORMATS.includes(format)) throw new UsageError(`--format "${format}" is not a format. Use ${SELECT_FORMATS.join(', ')}.`);
+  const known = new Set(features.caseFiles.map((f) => f.featureId));
+  for (const id of featureIds) {
+    if (!known.has(id)) throw new UsageError(`--feature "${id}" has no case file. The features with case files: ${[...known].sort().join(', ') || 'none'}.`);
+  }
+
+  // Filters of different kinds combine with AND; the values in one filter, with OR.
+  const picked = allCases(features).filter(({ c, featureId }) => {
+    if (c.status === 'retired') return false;
+    if (featureIds.length && !featureIds.includes(featureId)) return false;
+    if (priorities.length && !priorities.includes(c.priority)) return false;
+    if (types.length && !types.includes(c.type)) return false;
+    if (roles.length && !toList(c.roles).map(String).some((r) => roles.includes(r))) return false;
+    if (tags.length && !toList(c.tags).map(String).some((t) => tags.includes(t))) return false;
+    return true;
+  });
+
+  const filters = [
+    ['feature', featureIds],
+    ['priority', priorities],
+    ['type', types],
+    ['role', roles],
+    ['tag', tags],
+  ].filter(([, v]) => v.length > 0);
+  return { picked, format, filters };
+}
+
+function escapeCell(v) {
+  return isBlank(v) ? '—' : String(v).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+}
+
+function testPlan(picked, filters) {
+  const lines = ['# Test plan', ''];
+  const what = filters.length ? filters.map(([k, v]) => `${k} ${v.join(', ')}`).join('; ') : 'none';
+  lines.push(`Cases: ${picked.length}. Filters: ${what}.`, '');
+  if (picked.length === 0) {
+    lines.push('No case matches the filters.');
+    return lines.join('\n');
+  }
+  picked.forEach(({ c, featureId, featureTitle }, i) => {
+    if (i === 0 || picked[i - 1].featureId !== featureId) {
+      if (i > 0) lines.push('');
+      lines.push(`## ${featureTitle ?? featureId} (\`${featureId}\`)`, '', '| ID | Title | Priority | Type | Environment | Result | Notes |', '|---|---|---|---|---|---|---|');
+    }
+    lines.push(`| ${c.id} | ${escapeCell(c.title)} | ${escapeCell(c.priority)} | ${escapeCell(c.type)} | ${escapeCell(c.environment)} |  |  |`);
+  });
+  return lines.join('\n');
+}
+
+// A pattern that matches a test name containing one of the IDs as a whole ID:
+// "\b(?:SIGN-01|SIGN-05)\b" matches "SIGN-01, SIGN-05 The session …" but not "SIGN-010".
+function grepPattern(ids) {
+  const escaped = ids.map((id) => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return `\\b(?:${escaped.join('|')})\\b`;
+}
+
+function select(cfg, features, flags) {
+  const { picked, format, filters } = selectCases(cfg, features, flags);
+  if (format === 'plan') {
+    console.log(testPlan(picked, filters));
+  } else if (format === 'grep') {
+    const ids = picked.filter(({ c }) => c.type === 'automated').map(({ c }) => c.id);
+    if (ids.length === 0) console.error('qa-check select: no automated case matches the filters, so there is no pattern.');
+    else console.log(grepPattern(ids));
+  } else {
+    for (const { c } of picked) console.log(c.id);
+  }
+  return 0;
+}
+
+// ── index: the data index and I1 ─────────────────────────────────────────────
+
+function textOrNull(v) {
+  return isBlank(v) ? null : String(v);
+}
+
+function textList(v) {
+  return toList(v)
+    .filter((x) => !isBlank(x) && typeof x !== 'object')
+    .map(String);
+}
+
+// The index as the spec (§9) defines it. Every field is always present. Sorted by
+// ID, with no time stamp, so the file changes only when a record or a case does.
+function buildIndex(cfg, features) {
+  const keys = cfg.settings.records.frontmatterKeys;
+  const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+  const indexed = features.records
+    .filter((r) => !r.fm.error)
+    .map((r) => {
+      const text = frontmatterAsText(r.fm);
+      return {
+        id: r.featureId,
+        title: textOrNull(text[keys.title]),
+        version: textOrNull(text[keys.version]),
+        status: r.status,
+        lastVerified: textOrNull(text[keys.lastVerified]),
+        journeys: textList(text[keys.journeys]),
+      };
+    })
+    .sort(byId);
+  const featureIds = new Set(indexed.map((f) => f.id));
+
+  const seen = new Set();
+  const cases = [];
+  for (const { c, featureId, featureTitle } of allCases(features)) {
+    if (!featureIds.has(featureId) || seen.has(c.id)) continue; // C3 and C8 report these
+    seen.add(c.id);
+    cases.push({
+      id: c.id,
+      title: textOrNull(c.title),
+      priority: textOrNull(c.priority),
+      type: textOrNull(c.type),
+      environment: textOrNull(c.environment),
+      roles: textList(c.roles),
+      tags: textList(c.tags),
+      status: isBlank(c.status) ? 'active' : String(c.status),
+      featureId,
+      featureTitle,
+    });
+  }
+  cases.sort(byId);
+
+  return `${JSON.stringify({ schemaVersion: INDEX_SCHEMA_VERSION, caseIdPattern: cfg.settings.caseIdPattern, features: indexed, cases }, null, 2)}\n`;
+}
+
+function checkIndex(cfg, features, report) {
+  const rel = cfg.index.file;
+  const path = join(cfg.root, rel);
+  if (!existsSync(path)) {
+    report.add('I1', rel, 'The data index does not exist. Run "qa-check index" and commit the file.');
+    return;
+  }
+  const onDisk = readText(path).replace(/\r\n/g, '\n');
+  if (onDisk !== buildIndex(cfg, features)) {
+    report.add('I1', rel, 'The data index is not what "qa-check index" would write: a record or a case changed after it was written. Run "qa-check index" and commit the file.');
+  }
+}
+
+// Write the index only from records and case files that pass their checks.
+function writeIndex(cfg) {
+  const features = loadFeatures(cfg);
+  const report = new Report();
+  checkRecords(cfg, features, report);
+  checkCases(cfg, features, report);
+  if (report.problems.length > 0) {
+    for (const p of report.problems) console.error(`${p.id}  ${p.where}: ${p.message}`);
+    console.error('qa-check index: the index was not written. Fix the problems above first.');
+    return 1;
+  }
+  const rel = cfg.index.file;
+  const text = buildIndex(cfg, features);
+  const path = join(cfg.root, rel);
+  const before = existsSync(path) ? readText(path).replace(/\r\n/g, '\n') : null;
+  if (before === text) {
+    console.log(`qa-check index: ${rel} is current`);
+  } else {
+    writeFileSync(path, text);
+    console.log(`qa-check index: wrote ${rel}`);
+  }
+  return 0;
+}
+
 // ── commit-msg: K1, K2, K4 ───────────────────────────────────────────────────
 //
 // Runs from the repo's commit-msg hook. Reads the staged files and their staged
@@ -916,6 +1247,7 @@ const CHECKS = {
   cases: checkCases,
   map: checkMap,
   links: checkLinks,
+  index: checkIndex,
 };
 
 function runChecks(cfg, names) {
@@ -936,21 +1268,43 @@ function printReport(label, report) {
   return 1;
 }
 
+// The options each command takes, besides --root. A value option takes the next argument.
+const VALUE_OPTIONS = { select: ['feature', 'priority', 'type', 'role', 'tag', 'format'] };
+const SWITCH_OPTIONS = { index: ['check'] };
+
 function parseArgs(argv) {
-  const opts = { command: null, args: [], root: process.cwd() };
+  const opts = { command: null, args: [], flags: {}, root: process.cwd() };
+  const options = [];
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--root') {
       if (!argv[i + 1]) throw new UsageError('--root needs a directory.');
       opts.root = resolve(argv[++i]);
+    } else if (argv[i].startsWith('--')) {
+      options.push({ name: argv[i].slice(2), value: argv[i + 1], at: i });
+      if (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--')) i++;
     } else if (!opts.command) opts.command = argv[i];
     else opts.args.push(argv[i]);
+  }
+  const values = VALUE_OPTIONS[opts.command] ?? [];
+  const switches = SWITCH_OPTIONS[opts.command] ?? [];
+  for (const o of options) {
+    if (switches.includes(o.name)) {
+      // A switch takes no value: give back an argument it took by mistake.
+      if (o.value !== undefined && !o.value.startsWith('--')) opts.args.push(o.value);
+      opts.flags[o.name] = [];
+    } else if (values.includes(o.name)) {
+      if (o.value === undefined || o.value.startsWith('--')) throw new UsageError(`--${o.name} needs a value.`);
+      (opts.flags[o.name] ??= []).push(o.value);
+    } else {
+      throw new UsageError(`Unknown option "--${o.name}"${opts.command ? ` for ${opts.command}` : ''}. ${USAGE}`);
+    }
   }
   const want = opts.command === 'commit-msg' ? 1 : 0;
   if (opts.args.length > want) throw new UsageError(`Unexpected argument "${opts.args[want]}".`);
   return opts;
 }
 
-const USAGE = 'Usage: node scripts/qa-check.mjs <records|cases|map|links|coverage|all|commit-msg <file>> [--root <dir>]';
+const USAGE = 'Usage: node scripts/qa-check.mjs <records|cases|map|links|coverage|all|select [options]|index [--check]|commit-msg <file>> [--root <dir>]';
 
 function main(argv) {
   const opts = parseArgs(argv);
@@ -968,10 +1322,15 @@ function main(argv) {
       }
       return printReport('links', runChecks(cfg, ['links']));
     case 'all':
-      return printReport('all', runChecks(cfg, ['records', 'cases', 'map', ...(cfg.automation.enabled ? ['links'] : [])]));
+      return printReport('all', runChecks(cfg, ['records', 'cases', 'map', ...(cfg.automation.enabled ? ['links'] : []), ...(cfg.index.enabled ? ['index'] : [])]));
     case 'coverage':
       console.log(coverage(cfg, loadFeatures(cfg)));
       return 0;
+    case 'select':
+      return select(cfg, loadFeatures(cfg), opts.flags);
+    case 'index':
+      if (opts.flags.check) return printReport('index', runChecks(cfg, ['records', 'cases', 'index']));
+      return writeIndex(cfg);
     case 'commit-msg':
       if (opts.args.length === 0) throw new UsageError('commit-msg needs the commit message file: the hook\'s $1.');
       if (!existsSync(opts.args[0])) throw new UsageError(`The commit message file ${opts.args[0]} does not exist.`);

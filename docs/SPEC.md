@@ -216,7 +216,8 @@ cases:
 - Every step has an `action` and an `expected`, both plain strings. A value that YAML reads as a number or a map is an error, with the message "quote it in the YAML".
 - `automated_by` is free text. It may name several things separated by `;`. For an `automated` case it names the test that runs the case. For an `api` case it says how to run the check by hand: the script, the request file, or a short description. A path that matches the automation module's spec pattern (§8.2) is a **browser link** and is checked.
 - **Allowed values.** If `settings.allowed.roles` or `settings.allowed.environments` is a list that is not empty, each value in a case must be in it (C10). An empty list allows any value.
-- **Tag rules.** `settings.tagRules` lists tags that require a priority, for example `{ "tag": "money", "priority": "P0" }`. A case that has the tag and a lower priority fails C9.
+- **Tag rules.** `settings.tagRules` lists tags that require a priority, for example `{ "tag": "money", "priority": "P0" }`. A case that has the tag and a lower priority fails C9. A rule with a priority other than `P0`, `P1` or `P2` is a usage error.
+- C9 and C10 skip a case with `status: retired`.
 - A case is never deleted. To retire it, set `status: retired` on the case (optional key) and remove its links. K4 (§7) blocks a commit that removes a case ID. With C3, a retired ID can never come back.
 
 ### 5.4 Manifest — `qa-kit.json`
@@ -507,7 +508,7 @@ Scripts merged into `package.json` (existing keys kept): `test:e2e`, `test:e2e:s
 
 ### 8.5 Readers for other test tools
 
-The link contract (§8.2) does not depend on Playwright. A reader finds the tests in the files of one test tool, and gives each test's file and name. L1–L6 then run unchanged. The manifest names the reader in `modules.automation.reader`.
+The link contract (§8.2) does not depend on Playwright. A reader finds the tests in the files of one test tool, and gives each test's file and name. L1–L6 then run unchanged. The manifest names the reader in `modules.automation.reader` (default `playwright`). A reader that is not built yet is a usage error.
 
 | Reader | Where it finds the test's name | Ships in |
 |---|---|---|
@@ -523,7 +524,7 @@ A reader is built when a repository needs it. Results (§10) do not wait for a r
 
 **What you get:** one JSON file with every feature and case. Your own tools read it, for example a viewer, a search, an issue form that names a case, or a dashboard. QA Kit does not need to know about them.
 
-`qa-check index` writes the file (`modules.index.file`, default `qa-index.json`):
+`qa-check index` writes the file (`modules.index.file`, default `qa-index.json`). It writes only when the records and case files pass their checks (R1–R6, C1–C10); otherwise it prints the problems and writes nothing. It works whether or not the module is on. `qa-check all` runs I1 only when the module is on:
 
 ```json
 {

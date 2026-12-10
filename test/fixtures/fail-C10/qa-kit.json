@@ -1,0 +1,31 @@
+{
+  "qaKitVersion": "0.1.0",
+  "implementation": "vendored",
+  "modules": {
+    "core": {
+      "enabled": true
+    },
+    "automation": {
+      "enabled": true,
+      "reader": "playwright",
+      "specGlob": "e2e/**/*.spec.ts",
+      "unlinkedDirs": [
+        "e2e/visual/"
+      ]
+    }
+  },
+  "settings": {
+    "mustMap": [
+      "src/**"
+    ],
+    "mustMapExceptions": [],
+    "allowed": {
+      "roles": [
+        "member"
+      ],
+      "environments": [
+        "staging"
+      ]
+    }
+  }
+}

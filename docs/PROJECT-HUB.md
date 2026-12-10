@@ -2,13 +2,13 @@
 
 > The single source of truth for current state, decisions, and session-to-session context. `/sdlc status` reads this file. Keep it current — a stale hub poisons the next session's context.
 
-Last checked: 2026-10-27
+Last checked: 2026-12-10
 
 ## Current Status
 
 - **Stage:** pre-release. v0.1 is being built in phases on `dev`. Nothing is on `main` yet, and nothing is tagged. The README says "Pre-release. Not ready to install."
 - **Health:** run `npm test` for the test results, and see the latest CI run with `gh run list --branch dev --limit 1`. `claude plugin validate . --strict` checks the plugin manifests.
-- **Done:** Phases 0–3a. The spec ([`SPEC.md`](SPEC.md)), the private-terms guard and CI; `qa-check` with `records`, `cases`, `map`, `links`, `coverage`, `all` and `commit-msg`; the installed `docs/features/README.md`. [`CHANGELOG.md`](../CHANGELOG.md) lists every addition and every spec change.
+- **Done:** Phases 0–3a and 3c. The spec ([`SPEC.md`](SPEC.md)), the private-terms guard and CI; `qa-check` with `records`, `cases`, `map`, `links`, `coverage`, `all`, `select`, `index` and `commit-msg`; the installed `docs/features/README.md`. [`CHANGELOG.md`](../CHANGELOG.md) lists every addition and every spec change.
 - **Now:** waiting on the Phase 3b gate (see [`PRIORITY-ROADMAP.md`](PRIORITY-ROADMAP.md)).
 
 ## Key Decisions Log
@@ -54,10 +54,18 @@ Last checked: 2026-10-27
 ### DEC-013: Guardrails skipped until they apply
 2026-10-27 · `supabase-account` is skipped (this repo uses no Supabase). `versioning` is skipped until v0.1.0 (pre-release). Both reasons are recorded in `govkit.json`. · A skipped guardrail is a recorded decision, not a gap. · Active
 
+### DEC-015: Scope, core and modules (spec update of 2026-12-10)
+2026-12-10 · QA Kit is QA traceability. The core is always on. The automation, data index, results, documents and test-manager modules are opt-in. The data index is a versioned contract for other tools. Test-manager adapters only copy cases out. A reader for each test tool links tests, so the core works in any language. · The owner approved the scope and its exclusions (spec §2.4). · Active
+
 ### DEC-014: govkit's provenance comments stay; qa-kit keeps its exception
 2026-10-27 · Provenance comments in govkit's templates and README stay as they are. qa-kit vendors `scripts/sdlc-docs.mjs` with a comment-only change that removes repository names, recorded as a permanent exception in `govkit.json`. · Owner decision. · Active
 
 ## Session Handoff
+
+### Session 2 — 2026-12-10 — Spec update, Phase 3c
+- **Shipped:** the spec update (PR #4): scope, core and modules, data index, results, documents and test-manager adapters. Phase 3c: R6, C9, C10, `select`, `index` and I1.
+- **State:** tests and CI green on the Phase 3c branch.
+- **Next:** Phase 3b is still gated on the owner, and Phase 4 starts after it. Ask the owner whether Phase 4's parts that do not need the starter (manifest, doctor, `commit-range`) may start first.
 
 ### Session 1 — 2026-10-27 — Phases 0–3a, govkit adoption
 - **Shipped:** Phases 0–3a, on `dev` (see Current Status). Spec decisions DEC-001 to DEC-011. Fixed: `qa-check` now reads JSON files saved with a byte order mark.

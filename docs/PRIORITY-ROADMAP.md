@@ -2,7 +2,7 @@
 
 > What to work on next, and why. Start each session by reading this, [`PROJECT-HUB.md`](PROJECT-HUB.md) and `gh issue list`. This file holds the order and the reasons; the spec ([`SPEC.md`](SPEC.md)) holds what each part must do.
 
-Last checked: 2026-10-27
+Last checked: 2026-12-10
 
 ## Phases to v0.1.0
 
@@ -10,14 +10,14 @@ Phases 0–3a are done (see the hub). Each phase ends with `npm test` green, a r
 
 | Phase | What | Starts when |
 |---|---|---|
-| **3c** | Core additions from the spec update of 2026-12-10: R6, C9, C10, `qa-check select`, the data index and I1, `reader` in the manifest | Now. Not gated |
+| **3c** | Core additions from the spec update of 2026-12-10: R6, C9, C10, `qa-check select`, the data index and I1, `reader` in the manifest | **Done** 2026-12-10 |
 | **3b** | Playwright starter | **Gated:** the owner confirms that the sign-in and cleanup pattern has passed signed-in runs in a real repo |
 | **4** | Manifest, doctor and `/qa-init` | Phase 3b is done |
 | **5** | Authoring skills | Phase 4 is done |
 | **6** | Prove it end to end | Phase 5 is done |
 | **7** | Release preparation | Phase 6 is done |
 
-### Phase 3c — Core additions (spec update of 2026-12-10)
+### Phase 3c — Core additions (spec update of 2026-12-10) — done
 
 - R6 (value tokens), C9 (tag rules), C10 (allowed roles and environments), with a passing and a failing fixture for each (spec §5.2, §5.3, §6.1, §6.2).
 - `qa-check select` with `--format ids|plan|grep` (spec §6.6).
