@@ -9,6 +9,7 @@ Last checked: 2026-12-10
 - **Work in phases.** At the end of each phase: run `npm test`, report what changed and what passed, and stop for the owner's OK. Never push to `main`, open a PR to `main`, or tag without the owner's OK.
 - **Check facts about tools** (a Playwright API, a Claude Code plugin field, a package version) against current docs or the installed package before using them, and say what you checked. Before changing `.claude-plugin/`, run `claude plugin validate . --strict`.
 - **Fix bugs in the templates here.** Files under `skills/qa-init/templates/` are vendored into other repos; a fix in a copy never reaches anyone.
+- **Edit `src/qa-check.mjs`, never the vendored `qa-check.mjs`.** The vendored file is built from it with `yaml` built in: run `npm run build` and commit both. `npm test` fails when they do not match.
 - **Make code edits with the file-edit tool**, not scripts. After changing a regex, show that a test fails on a broken version of it.
 - **Writing style** for docs and messages: short sentences, imperative steps, active voice, one word for one meaning, a condition before its instruction.
 

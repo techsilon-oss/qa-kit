@@ -62,7 +62,7 @@ These rows describe `qa-check` and `qa-doctor`, the parts that are built.
 | **Runs** | `git` |
 | **Network** | None. Installing the plugin downloads QA Kit from GitHub |
 | **Never** | Commits, pushes, or changes a file |
-| **Depends on** | Node 22 or later, git, and one package, `yaml`, as a dev dependency of the repo. `qa-doctor` needs no package |
+| **Depends on** | Node 22 or later and git. `qa-check.mjs` has its one package, `yaml`, built in, so your repo needs no `package.json` and no `npm install` |
 
 **Pin a release.** No release is tagged yet. Until one is, pin by commit: copy `qa-check.mjs` and `qa-doctor.mjs` from `skills/qa-init/templates/scripts/` at the commit you choose into `scripts/` in your repo. Fix bugs here, never in the copy.
 

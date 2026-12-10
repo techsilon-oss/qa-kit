@@ -39,6 +39,11 @@ All notable changes to QA Kit. The format follows [Keep a Changelog](https://kee
   - Unit tests for `Cleanup` (order, every step runs, the report, the guard before any step) and for the guard, the target URL and `pathIs`. A test shows that the example feature passes `qa-check all` and that the doctor reports it.
   - Dev dependencies `@playwright/test` 1.66.0, `typescript` 7.0.2 and `@types/node` 22.20.8. `npm run typecheck:templates` type-checks the templates; CI and the release gate run it.
   - The records README explains how to start signed in and clean up.
+- `yaml` is built into the vendored `qa-check.mjs`, so a repo needs only Node 22 and git: no `package.json` and no `npm install`.
+  - The readable source moved to `src/qa-check.mjs`. `npm run build` (`scripts/build-qa-check.mjs`, esbuild 0.28.2, a pinned dev dependency) writes the vendored file. Its header names the `yaml` version and carries the `yaml` licence notice.
+  - `npm test` fails when the vendored file does not match a fresh build, imports anything but Node built-ins, or does not run in a repo with no `node_modules`.
+  - The CI workflow template no longer runs `npm ci`.
+  - The doctor no longer asks for the `yaml` package. It asks for `package.json` and its `qa:check` and `qa:doctor` scripts only when the repo has a `package.json`. A hook or CI step that runs an npm script counts only when `package.json` defines that script.
 
 ### Fixed
 
@@ -56,7 +61,8 @@ All notable changes to QA Kit. The format follows [Keep a Changelog](https://kee
 - Sections 9–14 are now 13–18. Security scans are no longer a QA Kit companion (§16). Open question on shipping `qa-check.mjs` with `yaml` built in (§17). Roadmap updated (§18).
 - **Phase 4 details:** the layout lists `qa-baseline.json` and the CI workflow (§5.1). M4 also fails on a baseline file that cannot be read (§6.3). The CI workflow's `QA_TARGET_BRANCH`, a push with no previous tip, a missing target branch, and the full-history checkout (§7.1).
 - **Playwright starter (§8.4):** `accounts.ts` also holds `signIn()`; `e2e/.auth/.gitignore` keeps sessions out of git; the environment guard (`E2E_CLEANUP_URL`, `ALLOWED_CLEANUP_HOSTS`, checked before the first step, skipped when a test has no cleanup steps); kit code and project code in one file, the project part on top.
-- **`yaml` built in (§2.1, §17):** decided: `qa-check.mjs` ships as one file with `yaml` built in, so a repo needs no `package.json`. Built in Phase 4b.
+- **`yaml` built in (§2.1, §17):** `qa-check.mjs` ships as one file with `yaml` built in, so a repo needs no `package.json`. The source is `src/qa-check.mjs`; `npm run build` makes the vendored file, and `npm test` checks that it matches.
+- **The doctor without npm (§14.1):** core no longer needs the `yaml` package. It needs `package.json` and its `qa:check` and `qa:doctor` scripts only when the repo has a `package.json`. A hook or CI step that runs `qa:commit-msg`, `qa:check` or `qa:commit-range` counts only when `package.json` defines that script.
 - **K3 in CI:** `commit-range` runs K1–K4, K3 included, so a baseline that grows through `--no-verify` or the web editor is caught. The conformance rule now asks for K1–K4 in CI. (§7.1, §15) The doctor: what each module needs when on, where it finds the hook and the CI files, companions (`issue` may be `null`), what counts as installed but not declared, and the findings; `--ci` also fails without `qa-kit.json` (§14.1).
 
 - **Baseline:** `qa-baseline.json` holds two sorted lists, `unmapped` (code paths, for M3) and `unlinkedSpecs` (spec files, for L1). K3 blocks growth of either list. M4 reports stale entries in either list. (§6.3, §7)

@@ -21,7 +21,6 @@ const PACKAGE = {
   name: 'app',
   private: true,
   scripts: { 'qa:check': 'node scripts/qa-check.mjs all', 'qa:doctor': 'node scripts/qa-doctor.mjs', 'qa:coverage': 'node scripts/qa-check.mjs coverage' },
-  devDependencies: { yaml: '2.9.1' },
 };
 
 function readJson(root, rel) {
@@ -109,7 +108,8 @@ const CORE_PARTS = [
   ['the record README', (root) => unlinkSync(join(root, 'docs/features/README.md')), /- docs\/features\/README\.md$/m],
   ['the code map', (root) => unlinkSync(join(root, 'scripts/source-doc-map.json')), /- scripts\/source-doc-map\.json \(the code map\)$/m],
   ['the qa:doctor script', (root) => writeJson(root, 'package.json', { ...PACKAGE, scripts: { 'qa:check': 'x' } }), /- the "qa:doctor" script in package\.json$/m],
-  ['the yaml package', (root) => writeJson(root, 'package.json', { ...PACKAGE, devDependencies: {} }), /- the "yaml" package in devDependencies$/m],
+  ['the qa:check script', (root) => writeJson(root, 'package.json', { ...PACKAGE, scripts: { 'qa:doctor': 'x' } }), /- the "qa:check" script in package\.json$/m],
+  ['the npm script that the hook runs', (root) => writeFileSync(join(root, '.githooks/commit-msg'), '#!/bin/sh\nnpm run --silent qa:commit-msg -- "$1"\n'), /- a commit-msg hook that runs "qa-check commit-msg"$/m],
   ['the commit-msg hook', (root) => unlinkSync(join(root, '.githooks/commit-msg')), /- a commit-msg hook that runs "qa-check commit-msg"$/m],
   ['a hook that runs another command', (root) => writeFileSync(join(root, '.githooks/commit-msg'), '#!/bin/sh\nnode scripts/qa-check.mjs all\n'), /- a commit-msg hook/m],
   ['the CI workflow', (root) => unlinkSync(join(root, '.github/workflows/qa-kit.yml')), /- a CI step that runs "qa-check all"\n {13}- a CI step that runs "qa-check commit-range"$/m],
@@ -130,12 +130,32 @@ for (const [what, remove, line] of CORE_PARTS) {
 
 test('a hook that runs the npm script, and a CI file outside GitHub, count', (t) => {
   const root = installed(t);
+  writeJson(root, 'package.json', { ...PACKAGE, scripts: { ...PACKAGE.scripts, 'qa:commit-msg': 'node scripts/qa-check.mjs commit-msg' } });
   writeFileSync(join(root, '.githooks/commit-msg'), '#!/bin/sh\nnpm run --silent qa:commit-msg -- "$1"\n');
   unlinkSync(join(root, '.github/workflows/qa-kit.yml'));
   writeFileSync(join(root, 'azure-pipelines.yml'), 'steps:\n  - script: npm run qa:check\n  - script: node scripts/qa-check.mjs commit-range $(base) $(head)\n');
   const r = doctor(root, '--ci');
   assert.equal(r.code, 0, r.output);
   assert.equal(stateOf(r, 'core'), 'OK');
+});
+
+test('a repo with no package.json: core is OK when the hook and CI call the script', (t) => {
+  const root = installed(t);
+  unlinkSync(join(root, 'package.json'));
+  const r = doctor(root, '--ci');
+  assert.equal(r.code, 0, r.output);
+  assert.equal(stateOf(r, 'core'), 'OK', r.stdout);
+  assert.doesNotMatch(r.stdout, /package\.json/);
+});
+
+test('a repo with no package.json: a CI step that runs an npm script does not count', (t) => {
+  const root = installed(t);
+  unlinkSync(join(root, 'package.json'));
+  unlinkSync(join(root, '.github/workflows/qa-kit.yml'));
+  writeFileSync(join(root, 'azure-pipelines.yml'), 'steps:\n  - script: npm run qa:check\n  - script: node scripts/qa-check.mjs commit-range $(base) $(head)\n');
+  const r = doctor(root, '--ci');
+  assert.equal(r.code, 1, r.output);
+  assert.match(r.stdout, /these are missing:\n {13}- a CI step that runs "qa-check all"\n {2}OK +automation/);
 });
 
 test('the hook is found in the repo hooks folder when core.hooksPath is not set', (t) => {
