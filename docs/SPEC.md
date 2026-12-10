@@ -39,7 +39,7 @@ The core is files and checks. It reads paths and text, not your code's language,
 **What it needs:**
 
 - Node 22 or later and git, on the developer's machine and in CI. Node is a tool here, like a linter. Your product does not need Node.
-- One npm package, `yaml`, as a dev dependency (§17).
+- Nothing else. `qa-check.mjs` has its one package, `yaml`, built in, so a repository needs no `package.json` (§17; built in Phase 4b, and until then `yaml` is a dev dependency).
 
 **Limits:**
 
@@ -492,11 +492,16 @@ Tag names are settings. **New tests start in nightly.** A test moves to smoke on
 | File | Purpose |
 |---|---|
 | `playwright.config.ts` (only if absent) | `setup` project for sign-ins; main project matches `*.spec.ts`; `E2E_BASE_URL` or a local dev server; one retry in CI; HTML and JUnit reporters |
-| `e2e/support/accounts.ts` | **Project file.** The test accounts: role, email, the page each lands on. Never real people |
-| `e2e/auth.setup.ts` | Signs in each account once per run and saves the session. Without a password it skips; with `E2E_REQUIRE_ACCOUNTS=true` it fails |
+| `e2e/support/accounts.ts` | **Project file.** The test accounts: role, email, the page each lands on; and `signIn()`, the steps of the app's sign-in form. Never real people. The password comes from `E2E_PASSWORD` |
+| `e2e/auth.setup.ts` | Signs in each account once per run and saves the session in `e2e/.auth/`. Without a password it skips; with `E2E_REQUIRE_ACCOUNTS=true` it fails |
+| `e2e/.auth/.gitignore` | Keeps the saved sessions out of git |
 | `e2e/support/test.ts` | The `test` every spec imports: an `account` option (start signed in) and a `cleanup` fixture |
-| `e2e/support/cleanup.ts` | `Cleanup`: steps run after the test, newest first, every step even if one fails; reports what was left behind. **Project file:** the delete function and the allowed environment |
+| `e2e/support/cleanup.ts` | `Cleanup`: steps run after the test, newest first, every step even if one fails; reports what was left behind. **Project file:** the delete function (`deleteTestData()`) and the allowed environment (`ALLOWED_CLEANUP_HOSTS`) |
 | `e2e/smoke/example.spec.ts` | One linked example test |
+
+**The environment guard.** Cleanup deletes through `E2E_CLEANUP_URL`, or else `E2E_BASE_URL`, or else the local dev server. Before the first step, it checks that the URL's host is exactly one of `ALLOWED_CLEANUP_HOSTS` (default `localhost` and `127.0.0.1`). If not, it runs no step and fails the test. A test with no cleanup steps is not checked, so a signed-out test can run against any environment.
+
+**Kit code and project code.** In `accounts.ts` and `cleanup.ts`, the project part is at the top and marked; the kit's code is below it. The other starter files are kit code: fix bugs in `qa-kit`, never in a copy.
 
 **The example feature.** A linked test must name a case that exists (L1, L2), so the example test comes with its feature. `/qa-init` asks whether to install the example feature (default yes): a draft record `docs/features/example.md`, its case file, and `e2e/smoke/example.spec.ts`, linked to each other. A draft needs no code (M2), so the example adds no code-map entry. Together they show the whole chain, and `qa-check all` passes on them. The doctor reports "example feature still present" as a finding until they are removed (§14.1).
 
@@ -746,9 +751,9 @@ Security scans are not a QA Kit companion. They belong to the security kit that 
 
 ## 17. Engineering rules for the kit itself
 
-- Runners (`qa-check.mjs`, `qa-doctor.mjs`) use Node built-ins plus **one** dependency: the `yaml` npm package, installed per repo as a dev dependency (the same pattern as `tsx` for govkit's release gate). Verify the current version of `yaml` before you pin it.
+- Runners (`qa-check.mjs`, `qa-doctor.mjs`) use Node built-ins plus **one** dependency in `qa-check.mjs`: the `yaml` npm package, built into the vendored file. `qa-kit` pins its version. Verify the current version of `yaml` before you change the pin.
 - Node 22 or later.
-- **Open, decide before Phase 4b (`/qa-init`):** ship `qa-check.mjs` as one file with `yaml` built in, so that a repository with no `package.json` (for example Java, .NET or Python) needs only Node.
+- **Decided (2026-12-10), built in Phase 4b:** `qa-check.mjs` ships as one file with `yaml` built in, so that a repository with no `package.json` (for example Java, .NET or Python) needs only Node. The readable source stays in `qa-kit`; a build step makes the vendored file, and CI checks that the file matches its source. Until Phase 4b, `yaml` is a dev dependency.
 - Tests use `node:test`, with fixture repos under `test/fixtures/`. Every check ID (R1…L6, K1–K4) has a passing and a failing fixture.
 - Vendored files are copied verbatim into a repo, and the manifest records `vendoredVersion`. Fix bugs in `qa-kit`, never in a copy.
 - Messages are plain language: what, where, what to do.

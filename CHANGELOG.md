@@ -35,6 +35,10 @@ All notable changes to QA Kit. The format follows [Keep a Changelog](https://kee
   - Templates for `/qa-init`: `qa-kit.json`, and the CI workflow `.github/workflows/qa-kit.yml`, which runs `qa-check all` and then `commit-range` over the right range. Tests run the workflow's range step with bash in real git repos.
   - Tests remove their temp repos with retries, and a folder that Windows still holds no longer fails a test.
 - `qa-check commit-range` also runs K3: the baseline at `<head>` may not hold a path that the baseline at `<base>` does not.
+- Phase 3b, the Playwright starter (templates for `/qa-init`): `playwright.config.ts`; `e2e/support/accounts.ts` (project file: the test accounts and `signIn()`); `e2e/auth.setup.ts`; `e2e/support/test.ts` (the `account` option and the `cleanup` fixture); `e2e/support/cleanup.ts` (`Cleanup` and the environment guard; project file: `deleteTestData()` and `ALLOWED_CLEANUP_HOSTS`); `e2e/.auth/.gitignore`; and the example feature: `docs/features/example.md` (a draft), `example.cases.yaml` and `e2e/smoke/example.spec.ts`.
+  - Unit tests for `Cleanup` (order, every step runs, the report, the guard before any step) and for the guard, the target URL and `pathIs`. A test shows that the example feature passes `qa-check all` and that the doctor reports it.
+  - Dev dependencies `@playwright/test` 1.66.0, `typescript` 7.0.2 and `@types/node` 22.20.8. `npm run typecheck:templates` type-checks the templates; CI and the release gate run it.
+  - The records README explains how to start signed in and clean up.
 
 ### Fixed
 
@@ -51,6 +55,8 @@ All notable changes to QA Kit. The format follows [Keep a Changelog](https://kee
 - **New:** `qa-check select` (§6.6); readers for other test tools (§8.5); the data index module and I1 (§9); the results module (§10); the documents module (§11); test-manager adapters, Qase first, then Azure Test Plans (§12).
 - Sections 9–14 are now 13–18. Security scans are no longer a QA Kit companion (§16). Open question on shipping `qa-check.mjs` with `yaml` built in (§17). Roadmap updated (§18).
 - **Phase 4 details:** the layout lists `qa-baseline.json` and the CI workflow (§5.1). M4 also fails on a baseline file that cannot be read (§6.3). The CI workflow's `QA_TARGET_BRANCH`, a push with no previous tip, a missing target branch, and the full-history checkout (§7.1).
+- **Playwright starter (§8.4):** `accounts.ts` also holds `signIn()`; `e2e/.auth/.gitignore` keeps sessions out of git; the environment guard (`E2E_CLEANUP_URL`, `ALLOWED_CLEANUP_HOSTS`, checked before the first step, skipped when a test has no cleanup steps); kit code and project code in one file, the project part on top.
+- **`yaml` built in (§2.1, §17):** decided: `qa-check.mjs` ships as one file with `yaml` built in, so a repo needs no `package.json`. Built in Phase 4b.
 - **K3 in CI:** `commit-range` runs K1–K4, K3 included, so a baseline that grows through `--no-verify` or the web editor is caught. The conformance rule now asks for K1–K4 in CI. (§7.1, §15) The doctor: what each module needs when on, where it finds the hook and the CI files, companions (`issue` may be `null`), what counts as installed but not declared, and the findings; `--ci` also fails without `qa-kit.json` (§14.1).
 
 - **Baseline:** `qa-baseline.json` holds two sorted lists, `unmapped` (code paths, for M3) and `unlinkedSpecs` (spec files, for L1). K3 blocks growth of either list. M4 reports stale entries in either list. (§6.3, §7)

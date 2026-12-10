@@ -36,3 +36,6 @@ jobs:
 
       - run: npm ci
       - run: npm test
+      # The Playwright starter is copied into other repos: it must compile
+      # against the Playwright version in package.json.
+      - run: npm run typecheck:templates

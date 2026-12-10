@@ -8,8 +8,8 @@ Last checked: 2026-12-10
 
 - **Stage:** pre-release. v0.1 is being built in phases on `dev`. Nothing is on `main` yet, and nothing is tagged. The README says "Pre-release. Not ready to install."
 - **Health:** run `npm test` for the test results, and see the latest CI run with `gh run list --branch dev --limit 1`. `claude plugin validate . --strict` checks the plugin manifests.
-- **Done:** Phases 0–3a, 3c and 4a. The spec ([`SPEC.md`](SPEC.md)), the private-terms guard and CI; `qa-check` with `records`, `cases`, `map` (with the baseline), `links`, `coverage`, `all`, `select`, `index`, `commit-msg` and `commit-range`; `qa-doctor`; the templates `docs/features/README.md`, `qa-kit.json` and the CI workflow. [`CHANGELOG.md`](../CHANGELOG.md) lists every addition and every spec change.
-- **Now:** waiting on the Phase 3b gate (see [`PRIORITY-ROADMAP.md`](PRIORITY-ROADMAP.md)). Phase 4b (`/qa-init`, `/qa-doctor`) follows 3b.
+- **Done:** Phases 0–4a. The spec ([`SPEC.md`](SPEC.md)), the private-terms guard and CI; `qa-check` with `records`, `cases`, `map` (with the baseline), `links`, `coverage`, `all`, `select`, `index`, `commit-msg` and `commit-range`; `qa-doctor`; the templates `docs/features/README.md`, `qa-kit.json`, the CI workflow, and the Playwright starter with the example feature. [`CHANGELOG.md`](../CHANGELOG.md) lists every addition and every spec change.
+- **Now:** Phase 4b: `yaml` built into `qa-check.mjs`, then `/qa-init` and `/qa-doctor` (see [`PRIORITY-ROADMAP.md`](PRIORITY-ROADMAP.md)).
 
 ## Key Decisions Log
 
@@ -54,6 +54,12 @@ Last checked: 2026-12-10
 ### DEC-013: Guardrails skipped until they apply
 2026-10-27 · `supabase-account` is skipped (this repo uses no Supabase). `versioning` is skipped until v0.1.0 (pre-release). Both reasons are recorded in `govkit.json`. · A skipped guardrail is a recorded decision, not a gap. · Active
 
+### DEC-018: `yaml` is built into `qa-check.mjs`
+2026-12-10 · The vendored `qa-check.mjs` is one file with the `yaml` package built in, made by a build step from the readable source in `qa-kit`; CI checks that it matches. Built in Phase 4b. · A Java, .NET or Python repo then needs only Node, as spec §2.1 promises, with no `package.json`. The same pattern as a bundled JavaScript GitHub Action. · Active
+
+### DEC-017: The Phase 3b gate passed
+2026-12-10 · The sign-in and cleanup pattern of the starter has passed signed-in runs in a real repo: every test account signs in with `E2E_REQUIRE_ACCOUNTS=true`, and the suite passes. The owner confirmed it. · The gate kept an untried pattern from being copied into other repos. · Done
+
 ### DEC-016: CI runs K3 too
 2026-12-10 · `qa-check commit-range` runs K1–K4. · Without K3 in CI, a baseline could grow through `--no-verify` or the web editor, and only review would notice. · Active
 
@@ -69,7 +75,8 @@ Last checked: 2026-12-10
 - **Shipped:** the spec update (PR #4): scope, core and modules, data index, results, documents and test-manager adapters. Phase 3c: R6, C9, C10, `select`, `index` and I1.
 - **State:** tests and CI green on the Phase 3c branch.
 - **Next:** Phase 3b is still gated on the owner, and Phase 4 starts after it. Ask the owner whether Phase 4's parts that do not need the starter (manifest, doctor, `commit-range`) may start first.
-- **Then:** the owner OK'd it. Phase 4a shipped on its own branch, stacked on the Phase 3c branch: the baseline (M3 and L1 honour it, M4, K3), `commit-range`, `qa-doctor`, and the `qa-kit.json` and CI workflow templates. The owner decided that `commit-range` also runs K3 (DEC-016). Open for the owner: the §17 question of shipping `qa-check.mjs` with `yaml` built in, which `/qa-init` (Phase 4b) depends on.
+- **Then:** the owner OK'd it. Phase 4a shipped on its own branch, stacked on the Phase 3c branch: the baseline (M3 and L1 honour it, M4, K3), `commit-range`, `qa-doctor`, and the `qa-kit.json` and CI workflow templates. The owner decided that `commit-range` also runs K3 (DEC-016). The owner then decided to build `yaml` into `qa-check.mjs` (DEC-018) and confirmed the Phase 3b gate (DEC-017). Phase 3b shipped: the Playwright starter and the example feature, type-checked in CI against `@playwright/test` 1.66.0.
+- **Next:** Phase 4b.
 
 ### Session 1 — 2026-10-27 — Phases 0–3a, govkit adoption
 - **Shipped:** Phases 0–3a, on `dev` (see Current Status). Spec decisions DEC-001 to DEC-011. Fixed: `qa-check` now reads JSON files saved with a byte order mark.
