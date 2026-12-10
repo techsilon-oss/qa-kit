@@ -58,7 +58,7 @@ These rows describe `qa-check`, the part that is built.
 | | |
 |---|---|
 | **Reads** | The files git tracks (`git ls-files`), `qa-kit.json`, the code → record map (`scripts/source-doc-map.json` by default), and `qa-baseline.json` if it exists. `commit-msg` also reads the staged files and the commit message |
-| **Writes** | Nothing. `coverage` prints its table to the terminal |
+| **Writes** | Only `qa-check index`, which writes the data index (`qa-index.json` by default). `coverage` and `select` print to the terminal |
 | **Runs** | `git` |
 | **Network** | None. Installing the plugin downloads QA Kit from GitHub |
 | **Never** | Commits, pushes, or changes a file |
@@ -78,12 +78,14 @@ Your feature records and case files stay where they are.
 
 | Command | What it checks | Spec |
 |---|---|---|
-| `qa-check records` | Feature records (R1–R5) | [§6.1](docs/SPEC.md) |
-| `qa-check cases` | Case files (C1–C8) | [§6.2](docs/SPEC.md) |
+| `qa-check records` | Feature records (R1–R6) | [§6.1](docs/SPEC.md) |
+| `qa-check cases` | Case files (C1–C10) | [§6.2](docs/SPEC.md) |
 | `qa-check map` | The code → record map (M1–M3) | [§6.3](docs/SPEC.md) |
 | `qa-check links` | Browser tests ↔ cases (L1–L6), when the automation module is on | [§8.2](docs/SPEC.md) |
 | `qa-check coverage` | Prints the coverage table. Never fails | [§6.4](docs/SPEC.md) |
-| `qa-check all` | `records`, `cases`, `map`, and `links` when the automation module is on | [§6.5](docs/SPEC.md) |
+| `qa-check all` | `records`, `cases`, `map`, and `links` and `index --check` when their module is on | [§6.5](docs/SPEC.md) |
+| `qa-check select` | Picks cases by feature, priority, type, role or tag. Prints IDs, a test plan, or a filter pattern for your test tool. Never fails, except on a bad option | [§6.6](docs/SPEC.md) |
+| `qa-check index` | Writes the data index. With `--check`, fails (I1) when the index is not current | [§9](docs/SPEC.md) |
 | `qa-check commit-msg <file>` | Commit-time coupling (K1, K2, K4), from the repo's `commit-msg` hook | [§7](docs/SPEC.md) |
 
 Run each one as `node scripts/qa-check.mjs <command>`. Exit 0 when every check passes, 1 on any problem.

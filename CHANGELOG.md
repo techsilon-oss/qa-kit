@@ -19,6 +19,15 @@ All notable changes to QA Kit. The format follows [Keep a Changelog](https://kee
 - Plugin manifests checked with `claude plugin validate --strict`. The marketplace entry no longer repeats `version`; `plugin.json` holds it.
 - govkit guardrails for this repo (`govkit.json`, govkit 0.5.0): `CLAUDE.md`, the trackers `docs/PROJECT-HUB.md` and `docs/PRIORITY-ROADMAP.md`, the release gate, the pre-push hook, doc-sync and docs-sync-check. Branch flow `dev` → `main`. Status moved from the README to the trackers.
 
+- Phase 3c in `qa-check`:
+  - R6: a value token `{{value:<key>}}` names a key that the values file (`settings.values.file`) does not have. Tokens in code blocks are not checked.
+  - C9: a case with a tag from `settings.tagRules` has a lower priority than the rule requires.
+  - C10: a role or an environment that is not in `settings.allowed`. An empty list allows any value.
+  - `qa-check select`: filters `--feature`, `--priority`, `--type`, `--role`, `--tag`; formats `ids`, `plan` (a Markdown test plan) and `grep` (a pattern that matches whole case IDs).
+  - `qa-check index`: writes the data index (schema version 1) from records and cases that pass their checks. `index --check` fails with I1 when the file is not current. `all` runs it when `modules.index.enabled` is true.
+  - `modules.automation.reader` (default `playwright`). A reader that is not built is a usage error.
+  - A passing and a failing fixture for R6, C9, C10 and I1, and tests for `select` and `index`.
+
 ### Fixed
 
 - `qa-check` reads `qa-kit.json` and the code map correctly when an editor saved them with a byte order mark. (Some Windows editors do; `JSON.parse` rejects it.)

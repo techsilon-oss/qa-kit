@@ -3,7 +3,7 @@
   "implementation": "vendored",
   "modules": {
     "core": { "enabled": true },
-    "automation": { "enabled": true, "runner": "playwright", "specGlob": "e2e/**/*.spec.ts", "unlinkedDirs": ["e2e/visual/"] }
+    "automation": { "enabled": true, "reader": "playwright", "specGlob": "e2e/**/*.spec.ts", "unlinkedDirs": ["e2e/visual/"] }
   },
   "settings": {
     "mustMap": ["src/**"],

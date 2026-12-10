@@ -7,7 +7,7 @@
     },
     "automation": {
       "enabled": false,
-      "runner": "playwright",
+      "reader": "playwright",
       "specGlob": "e2e/**/*.spec.ts",
       "unlinkedDirs": [
         "e2e/visual/"

@@ -1,4 +1,5 @@
-// Core checks: records (R1–R5), cases (C1–C8), map (M1–M3), links (L1–L6), coverage, all.
+// Core checks: records (R1–R6), cases (C1–C10), map (M1–M3), links (L1–L6), index (I1),
+// coverage, select, all.
 //
 // Every fixture is test/fixtures/pass with an overlay copied on top: the files in
 // test/fixtures/<name>/ replace or add to the passing repo. Each failing fixture
@@ -6,7 +7,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,6 +56,7 @@ const PASSING = [
   ['pass-M3-exception', 'map', 'a path in mustMapExceptions needs no record'],
   ['pass-M3-test-file', 'map', 'a test file needs no record'],
   ['pass-L-automation-off', 'all', 'with the automation module off, links are not checked'],
+  ['pass-settings', 'all', 'value tokens, tag rules and allowed values that hold; a token in a code block is not checked'],
 ];
 
 for (const [name, command, why] of PASSING) {
@@ -97,11 +99,16 @@ const FAILING = [
   ['fail-L4', 'links', 'L4', /proves SIGN-02, but its automated_by in docs\/features\/sign-in\.cases\.yaml does not name e2e\/smoke\/sign-in\.spec\.ts/],
   ['fail-L5', 'links', 'L5', /SIGN-06: automated_by names e2e\/smoke\/sign-out\.spec\.ts, which does not exist/],
   ['fail-L6', 'links', 'L6', /SIGN-06: automated_by names e2e\/smoke\/sign-in\.spec\.ts, but no test there starts with SIGN-06/],
+  ['fail-R6', 'records', 'R6', /^docs\/features\/refunds\.md:18: The value token \{\{value:refunds\.windowDays\}\} names a key that config\/values\.json does not have/],
+  ['fail-R6-no-file', 'records', 'R6', /^config\/values\.json: The values file does not exist/],
+  ['fail-C9', 'cases', 'C9', /REF-01: The case has the tag "money", which requires priority P0 or higher, but its priority is P1/],
+  ['fail-C10', 'cases', 'C10', /The role "visitor" is not in settings\.allowed\.roles \(member\)|The environment "production" is not in settings\.allowed\.environments \(staging\)/],
+  ['fail-I1', 'index --check', 'I1', /^qa-index\.json: The data index is not what "qa-check index" would write/],
 ];
 
 for (const [name, command, id, message] of FAILING) {
   test(`${name}: qa-check ${command} fails with ${id} only`, (t) => {
-    const r = qaCheck(fixture(t, name), command);
+    const r = qaCheck(fixture(t, name), ...command.split(' '));
     assert.equal(r.code, 1, r.output);
     assert.ok(r.problems.length > 0, `no problems parsed from:\n${r.output}`);
     for (const p of r.problems) assert.equal(p.id, id, `unexpected problem: ${p.id}  ${p.text}`);
@@ -116,10 +123,60 @@ test('fail-C4 and fail-C6 report each bad key and step', (t) => {
   assert.equal(c6.problems.length, 3, c6.output);
 });
 
-test('every check ID R1–R5, C1–C8, M1–M3, L1–L6 has a failing fixture', () => {
+test('fail-C10 reports the role and the environment', (t) => {
+  const r = qaCheck(fixture(t, 'fail-C10'), 'cases');
+  assert.equal(r.problems.length, 2, r.output);
+});
+
+test('every check ID R1–R6, C1–C10, M1–M3, L1–L6, I1 has a failing fixture', () => {
   const covered = new Set(FAILING.map(([, , id]) => id));
-  const ids = [1, 2, 3, 4, 5].map((n) => `R${n}`).concat([1, 2, 3, 4, 5, 6, 7, 8].map((n) => `C${n}`), ['M1', 'M2', 'M3'], [1, 2, 3, 4, 5, 6].map((n) => `L${n}`));
+  const ids = [1, 2, 3, 4, 5, 6].map((n) => `R${n}`).concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `C${n}`), ['M1', 'M2', 'M3'], [1, 2, 3, 4, 5, 6].map((n) => `L${n}`), ['I1']);
   for (const id of ids) assert.ok(covered.has(id), `${id} has no failing fixture`);
+});
+
+// ── Settings that switch checks on ───────────────────────────────────────────
+
+test('without their settings, R6, C9 and C10 check nothing', (t) => {
+  const root = fixture(t, 'fail-C10');
+  cpSync(join(FIXTURES, 'fail-C9', 'docs'), join(root, 'docs'), { recursive: true });
+  writeFileSync(join(root, 'docs/features/refunds.md'), readFileSync(join(FIXTURES, 'fail-R6/docs/features/refunds.md'), 'utf8'));
+  cpSync(join(FIXTURES, 'pass', 'qa-kit.json'), join(root, 'qa-kit.json'));
+  git(root, 'add', '-A');
+  const r = qaCheck(root, 'all');
+  assert.equal(r.code, 0, r.output);
+});
+
+test('C9 and C10 skip retired cases', (t) => {
+  const root = fixture(t, 'pass');
+  const manifest = JSON.parse(readFileSync(join(root, 'qa-kit.json'), 'utf8'));
+  manifest.settings.tagRules = [{ tag: 'old', priority: 'P0' }];
+  manifest.settings.allowed = { roles: ['visitor'], environments: ['staging'] };
+  writeFileSync(join(root, 'qa-kit.json'), JSON.stringify(manifest));
+  const cases = readFileSync(join(root, 'docs/features/refunds.cases.yaml'), 'utf8');
+  writeFileSync(join(root, 'docs/features/refunds.cases.yaml'), cases.replace('    status: retired\n', '    status: retired\n    tags: [old]\n    roles: [operator]\n    environment: production\n').replace('priority: P0\n    type: automated\n    status', 'priority: P2\n    type: automated\n    status'));
+  git(root, 'add', '-A');
+  const r = qaCheck(root, 'cases');
+  assert.equal(r.code, 0, r.output);
+});
+
+test('a tag rule with a bad priority is a usage error', (t) => {
+  const root = fixture(t, 'pass');
+  const manifest = JSON.parse(readFileSync(join(root, 'qa-kit.json'), 'utf8'));
+  manifest.settings.tagRules = [{ tag: 'money', priority: 'P9' }];
+  writeFileSync(join(root, 'qa-kit.json'), JSON.stringify(manifest));
+  const r = qaCheck(root, 'cases');
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /settings\.tagRules entry 1 in qa-kit\.json is not valid/);
+});
+
+test('an automation reader that is not built is a usage error', (t) => {
+  const root = fixture(t, 'pass');
+  const manifest = JSON.parse(readFileSync(join(root, 'qa-kit.json'), 'utf8'));
+  manifest.modules.automation.reader = 'junit';
+  writeFileSync(join(root, 'qa-kit.json'), JSON.stringify(manifest));
+  const r = qaCheck(root, 'all');
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /reader is "junit", and no reader of that name is built yet\. Use one of: playwright/);
 });
 
 // ── all ──────────────────────────────────────────────────────────────────────
@@ -216,4 +273,175 @@ test('the README template lists the default required sections, in order', () => 
     assert.ok(next > at, `"${s}" is missing or out of order in the README template`);
     at = next;
   }
+});
+
+// ── select ───────────────────────────────────────────────────────────────────
+
+function lines(text) {
+  return text.trim() === '' ? [] : text.trim().split(/\r?\n/);
+}
+
+test('select with no filter lists every case that is not retired, in feature order', (t) => {
+  const r = qaCheck(fixture(t, 'pass'), 'select');
+  assert.equal(r.code, 0, r.output);
+  assert.deepEqual(lines(r.stdout), ['REF-01', 'SIGN-01', 'SIGN-05', 'SIGN-02', 'SIGN-03', 'SIGN-04']);
+});
+
+test('select combines filters of different kinds with AND, and the values of one filter with OR', (t) => {
+  const root = fixture(t, 'pass');
+  assert.deepEqual(lines(qaCheck(root, 'select', '--priority', 'P0').stdout), ['SIGN-01', 'SIGN-03', 'SIGN-04']);
+  assert.deepEqual(lines(qaCheck(root, 'select', '--priority', 'P0,P1', '--type', 'api').stdout), ['REF-01', 'SIGN-04']);
+  assert.deepEqual(lines(qaCheck(root, 'select', '--type', 'manual', '--type', 'api').stdout), ['REF-01', 'SIGN-03', 'SIGN-04']);
+  assert.deepEqual(lines(qaCheck(root, 'select', '--feature', 'sign-in', '--tag', 'smoke').stdout), ['SIGN-01']);
+  assert.deepEqual(lines(qaCheck(root, 'select', '--role', 'visitor').stdout), ['SIGN-01']);
+  assert.deepEqual(lines(qaCheck(root, 'select', '--tag', 'smoke', '--priority', 'P1').stdout), []);
+});
+
+test('select --format plan writes a test plan with empty Result and Notes columns', (t) => {
+  const r = qaCheck(fixture(t, 'pass'), 'select', '--priority', 'P0', '--format', 'plan');
+  assert.equal(r.code, 0, r.output);
+  assert.equal(
+    r.stdout.trim(),
+    [
+      '# Test plan',
+      '',
+      'Cases: 3. Filters: priority P0.',
+      '',
+      '## Sign-in (`sign-in`)',
+      '',
+      '| ID | Title | Priority | Type | Environment | Result | Notes |',
+      '|---|---|---|---|---|---|---|',
+      '| SIGN-01 | A visitor signs in and lands on their home page | P0 | automated | — |  |  |',
+      '| SIGN-03 | A locked account cannot sign in | P0 | manual | — |  |  |',
+      '| SIGN-04 | The sign-in endpoint refuses a missing password | P0 | api | — |  |  |',
+    ].join('\n'),
+  );
+});
+
+test('select --format plan with no match says so', (t) => {
+  const r = qaCheck(fixture(t, 'pass'), 'select', '--tag', 'none-such', '--format', 'plan');
+  assert.equal(r.code, 0, r.output);
+  assert.match(r.stdout, /Cases: 0\. Filters: tag none-such\.\n\nNo case matches the filters\./);
+});
+
+test('select --format grep matches the selected automated cases by whole ID', (t) => {
+  const r = qaCheck(fixture(t, 'pass'), 'select', '--format', 'grep');
+  assert.equal(r.code, 0, r.output);
+  const pattern = r.stdout.trim();
+  assert.equal(pattern, String.raw`\b(?:SIGN-01|SIGN-05|SIGN-02)\b`);
+  const re = new RegExp(pattern);
+  assert.ok(re.test('sign-in SIGN-01, SIGN-05 The session survives a reload'));
+  assert.ok(re.test('SIGN-02 A short password is refused'));
+  assert.ok(!re.test('SIGN-010 Another case'), 'must not match a longer ID');
+  assert.ok(!re.test('XSIGN-01 Another case'), 'must not match inside a longer word');
+  assert.ok(!re.test('SIGN-03 A locked account cannot sign in'), 'manual cases are not in the pattern');
+});
+
+test('select --format grep with no automated case prints no pattern', (t) => {
+  const r = qaCheck(fixture(t, 'pass'), 'select', '--type', 'manual', '--format', 'grep');
+  assert.equal(r.code, 0, r.output);
+  assert.equal(r.stdout, '');
+  assert.match(r.stderr, /no automated case matches the filters/);
+});
+
+for (const [args, message] of [
+  [['--priority', 'P5'], /--priority "P5" is not a priority/],
+  [['--type', 'unit'], /--type "unit" is not a case type/],
+  [['--format', 'csv'], /--format "csv" is not a format/],
+  [['--feature', 'search'], /--feature "search" has no case file\. The features with case files: refunds, sign-in/],
+  [['--colour', 'red'], /Unknown option "--colour" for select/],
+  [['--priority'], /--priority needs a value/],
+]) {
+  test(`select ${args.join(' ')} is a usage error`, (t) => {
+    const r = qaCheck(fixture(t, 'pass'), 'select', ...args);
+    assert.equal(r.code, 1, r.output);
+    assert.match(r.stderr, message);
+  });
+}
+
+test('an option for another command is a usage error', (t) => {
+  const r = qaCheck(fixture(t, 'pass'), 'records', '--priority', 'P0');
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /Unknown option "--priority" for records/);
+});
+
+// ── index ────────────────────────────────────────────────────────────────────
+
+test('index writes the data index: every field present, sorted, versions kept as text', (t) => {
+  const root = fixture(t, 'pass');
+  const r = qaCheck(root, 'index');
+  assert.equal(r.code, 0, r.output);
+  assert.match(r.stdout, /qa-check index: wrote qa-index\.json/);
+  const index = JSON.parse(readFileSync(join(root, 'qa-index.json'), 'utf8'));
+  assert.equal(index.schemaVersion, 1);
+  assert.equal(index.caseIdPattern, '^[A-Z]{2,5}-\\d{2,3}$');
+  assert.deepEqual(index.features, [
+    { id: 'refunds', title: 'Refunds', version: '1.0', status: 'draft', lastVerified: null, journeys: [] },
+    { id: 'sign-in', title: 'Sign-in', version: '1.0', status: 'active', lastVerified: '2026-10-01', journeys: [] },
+  ]);
+  assert.deepEqual(
+    index.cases.map((c) => c.id),
+    ['REF-01', 'REF-02', 'SIGN-01', 'SIGN-02', 'SIGN-03', 'SIGN-04', 'SIGN-05'],
+  );
+  assert.deepEqual(index.cases.find((c) => c.id === 'SIGN-01'), {
+    id: 'SIGN-01',
+    title: 'A visitor signs in and lands on their home page',
+    priority: 'P0',
+    type: 'automated',
+    environment: null,
+    roles: ['visitor'],
+    tags: ['smoke', 'happy-path'],
+    status: 'active',
+    featureId: 'sign-in',
+    featureTitle: 'Sign-in',
+  });
+  assert.equal(index.cases.find((c) => c.id === 'REF-02').status, 'retired', 'a retired case stays in the index');
+  for (const c of index.cases) {
+    assert.deepEqual(Object.keys(c), ['id', 'title', 'priority', 'type', 'environment', 'roles', 'tags', 'status', 'featureId', 'featureTitle']);
+  }
+});
+
+test('index lists journeys from the record', (t) => {
+  const root = fixture(t, 'pass');
+  const rel = 'docs/features/sign-in.md';
+  writeFileSync(join(root, rel), readFileSync(join(root, rel), 'utf8').replace('owner: platform\n', 'owner: platform\njourneys: [checkout:1, sign-in:2]\n'));
+  qaCheck(root, 'index');
+  const index = JSON.parse(readFileSync(join(root, 'qa-index.json'), 'utf8'));
+  assert.deepEqual(index.features.find((f) => f.id === 'sign-in').journeys, ['checkout:1', 'sign-in:2']);
+});
+
+test('index --check passes after index, and fails with I1 when a case changes', (t) => {
+  const root = fixture(t, 'pass');
+  assert.equal(qaCheck(root, 'index').code, 0);
+  const again = qaCheck(root, 'index');
+  assert.match(again.stdout, /qa-index\.json is current/);
+  assert.equal(qaCheck(root, 'index', '--check').code, 0);
+  const rel = 'docs/features/sign-in.cases.yaml';
+  writeFileSync(join(root, rel), readFileSync(join(root, rel), 'utf8').replace('A locked account cannot sign in', 'A locked account is refused'));
+  const r = qaCheck(root, 'index', '--check');
+  assert.equal(r.code, 1);
+  assert.deepEqual(r.problems.map((p) => p.id), ['I1']);
+});
+
+test('index --check fails with I1 when the file is missing', (t) => {
+  const r = qaCheck(fixture(t, 'pass'), 'index', '--check');
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /I1 {2}qa-index\.json: The data index does not exist/);
+});
+
+test('index refuses to write from records or cases that fail their checks', (t) => {
+  const root = fixture(t, 'fail-R2');
+  const r = qaCheck(root, 'index');
+  assert.equal(r.code, 1);
+  assert.deepEqual(r.problems.map((p) => p.id), ['R2']);
+  assert.match(r.stderr, /the index was not written/);
+  assert.ok(!existsSync(join(root, 'qa-index.json')));
+});
+
+test('all runs index --check only when the index module is on', (t) => {
+  const on = qaCheck(fixture(t, 'fail-I1'), 'all');
+  assert.equal(on.code, 1);
+  assert.deepEqual(on.problems.map((p) => p.id), ['I1']);
+  const off = qaCheck(fixture(t, 'pass'), 'all');
+  assert.equal(off.code, 0, off.output);
 });
