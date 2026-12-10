@@ -9,7 +9,7 @@ Last checked: 2026-12-10
 - **Stage:** pre-release. v0.1 is being built in phases on `dev`. Nothing is on `main` yet, and nothing is tagged. The README says "Pre-release. Not ready to install."
 - **Health:** run `npm test` for the test results, and see the latest CI run with `gh run list --branch dev --limit 1`. `claude plugin validate . --strict` checks the plugin manifests.
 - **Done:** Phases 0–4a. The spec ([`SPEC.md`](SPEC.md)), the private-terms guard and CI; `qa-check` with `records`, `cases`, `map` (with the baseline), `links`, `coverage`, `all`, `select`, `index`, `commit-msg` and `commit-range`; `qa-doctor`; the templates `docs/features/README.md`, `qa-kit.json`, the CI workflow, and the Playwright starter with the example feature. [`CHANGELOG.md`](../CHANGELOG.md) lists every addition and every spec change.
-- **Now:** Phase 4b: `yaml` is built into `qa-check.mjs`, and the doctor works without npm. Next: `/qa-init` and `/qa-doctor` (see [`PRIORITY-ROADMAP.md`](PRIORITY-ROADMAP.md)).
+- **Now:** Phase 4b is built: `yaml` in `qa-check.mjs`, the doctor without npm, `/qa-init`, `/qa-doctor` and `qa-check baseline`. Next: the two plugin-validate warnings, then the `dev` → `main` PR (see [`PRIORITY-ROADMAP.md`](PRIORITY-ROADMAP.md)).
 
 ## Key Decisions Log
 
@@ -53,6 +53,9 @@ Last checked: 2026-12-10
 
 ### DEC-013: Guardrails skipped until they apply
 2026-10-27 · `supabase-account` is skipped (this repo uses no Supabase). `versioning` is skipped until v0.1.0 (pre-release). Both reasons are recorded in `govkit.json`. · A skipped guardrail is a recorded decision, not a gap. · Active
+
+### DEC-019: `/qa-init` is a skill over an installer script
+2026-12-10 · The skill looks and asks; `skills/qa-init/qa-init.mjs` writes (`plan`, `apply`), and `qa-check baseline --write` writes the baseline. It never changes git config: turning on `.githooks/` is a next step. It asks no case ID pattern (the example feature's `EXMP` IDs need the default) and leaves the test accounts as placeholders to edit. The code map it creates is empty. · Spec §13 asks for thin skills whose work also runs in a terminal and CI, and a script can be tested. Setting `core.hooksPath` would silently stop hooks in `.git/hooks`. · Active
 
 ### DEC-018: `yaml` is built into `qa-check.mjs`
 2026-12-10 · The vendored `qa-check.mjs` is one file with the `yaml` package built in, made by a build step from the readable source in `qa-kit`; CI checks that it matches. Built in Phase 4b: the source is `src/qa-check.mjs`, `npm run build` uses esbuild. · A Java, .NET or Python repo then needs only Node, as spec §2.1 promises, with no `package.json`. The same pattern as a bundled JavaScript GitHub Action. · Active

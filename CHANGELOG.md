@@ -44,6 +44,10 @@ All notable changes to QA Kit. The format follows [Keep a Changelog](https://kee
   - `npm test` fails when the vendored file does not match a fresh build, imports anything but Node built-ins, or does not run in a repo with no `node_modules`.
   - The CI workflow template no longer runs `npm ci`.
   - The doctor no longer asks for the `yaml` package. It asks for `package.json` and its `qa:check` and `qa:doctor` scripts only when the repo has a `package.json`. A hook or CI step that runs an npm script counts only when `package.json` defines that script.
+- `/qa-init` (`skills/qa-init/SKILL.md`) and its installer `skills/qa-init/qa-init.mjs` (`plan` writes nothing; `apply`). The skill looks at the repo and asks up to five questions with defaults; the installer creates missing files, merges `package.json` scripts, never overwrites, and is safe to run again. It writes the hook (in `core.hooksPath`, husky's `.husky/`, or `.githooks/`), a `.gitattributes` line that keeps the hook LF, the CI workflow (or, for another CI, the steps to add), the Playwright starter and example feature, Playwright's output in `.gitignore`, the `govkit.json` guardrail, and last the baseline. It lists what it leaves to the user as next steps. Tests run it in real git repos.
+- `/qa-doctor` (`skills/qa-doctor/SKILL.md`): runs the doctor, explains each MISSING part with its fix, and compares the repo's copies of the scripts with the plugin's.
+- `qa-check baseline [--write]`: prints the baseline the repo needs now (M3 and L1, from the tracked files); `--write` creates `qa-baseline.json` and never replaces it.
+- The doctor finds a husky hook: with `core.hooksPath` set to `.husky/_`, it reads `.husky/commit-msg`.
 
 ### Fixed
 
@@ -62,6 +66,9 @@ All notable changes to QA Kit. The format follows [Keep a Changelog](https://kee
 - **Phase 4 details:** the layout lists `qa-baseline.json` and the CI workflow (§5.1). M4 also fails on a baseline file that cannot be read (§6.3). The CI workflow's `QA_TARGET_BRANCH`, a push with no previous tip, a missing target branch, and the full-history checkout (§7.1).
 - **Playwright starter (§8.4):** `accounts.ts` also holds `signIn()`; `e2e/.auth/.gitignore` keeps sessions out of git; the environment guard (`E2E_CLEANUP_URL`, `ALLOWED_CLEANUP_HOSTS`, checked before the first step, skipped when a test has no cleanup steps); kit code and project code in one file, the project part on top.
 - **`yaml` built in (§2.1, §17):** `qa-check.mjs` ships as one file with `yaml` built in, so a repo needs no `package.json`. The source is `src/qa-check.mjs`; `npm run build` makes the vendored file, and `npm test` checks that it matches.
+- **`qa-check baseline` (§6.7, new):** prints or, once, writes the baseline. `/qa-init` uses it (§6.3).
+- **What `/qa-init` writes (§13.2, new):** every path and its rule; `/qa-init` never changes git config. The code map it creates is empty (was: an example mapping) (§6.3).
+- **husky (§14.1):** the doctor reads `.husky/commit-msg` when `core.hooksPath` is `.husky/_`.
 - **The doctor without npm (§14.1):** core no longer needs the `yaml` package. It needs `package.json` and its `qa:check` and `qa:doctor` scripts only when the repo has a `package.json`. A hook or CI step that runs `qa:commit-msg`, `qa:check` or `qa:commit-range` counts only when `package.json` defines that script.
 - **K3 in CI:** `commit-range` runs K1–K4, K3 included, so a baseline that grows through `--no-verify` or the web editor is caught. The conformance rule now asks for K1–K4 in CI. (§7.1, §15) The doctor: what each module needs when on, where it finds the hook and the CI files, companions (`issue` may be `null`), what counts as installed but not declared, and the findings; `--ci` also fails without `qa-kit.json` (§14.1).
 

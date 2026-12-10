@@ -13,6 +13,9 @@
 //                                         pick cases for a test plan or a test run
 //   node scripts/qa-check.mjs index [--check]
 //                                         write the data index; with --check, fail (I1) when it is not current
+//   node scripts/qa-check.mjs baseline [--write]
+//                                         print the baseline the repo needs now (M3, L1);
+//                                         with --write, create qa-baseline.json. Never replaces it
 //   node scripts/qa-check.mjs commit-msg <file>
 //                                         commit-time coupling (K1–K4); run it
 //                                         from the commit-msg hook with the hook's $1
@@ -589,7 +592,6 @@ function checkMap(cfg, features, report) {
   const files = trackedFiles(root);
   const dirPrefix = `${features.dirRel}/`;
   const isFeatureDoc = (p) => p.startsWith(dirPrefix) && (p.endsWith('.md') || p.endsWith(settings.casesSuffix)) && p !== dirPrefix + settings.records.readme;
-  const recordPaths = new Set(features.records.map((r) => r.rel));
 
   // M1: every record or case file a mapping names exists.
   for (const m of mappings) {
@@ -614,9 +616,9 @@ function checkMap(cfg, features, report) {
   // M3: every tracked file that must be mapped maps to a record, unless the baseline lists it.
   const baseline = loadBaseline(cfg, report);
   const unmapped = new Set(baseline.unmapped);
-  const mapsToRecord = (f) => mappings.some((m) => m.docs.some((d) => recordPaths.has(d)) && matchesAny(f, m.source));
-  for (const f of files) {
-    if (!matchesAny(f, settings.mustMap) || matchesAny(f, settings.mustMapExceptions) || isTestFile(cfg, f) || unmapped.has(f)) continue;
+  const mapsToRecord = recordMapper(mappings, features);
+  for (const f of mustMapFiles(cfg, files)) {
+    if (unmapped.has(f)) continue;
     if (!mapsToRecord(f)) {
       report.add('M3', f, `The file matches mustMap but maps to no record. Add it to a mapping in ${settings.codeMap}, or, if it is never a feature, to mustMapExceptions in ${MANIFEST}.`);
     }
@@ -635,6 +637,18 @@ function checkMap(cfg, features, report) {
       stale(p, 'is in "unlinkedSpecs" but every test in it now names a case');
     }
   }
+}
+
+// A function that says whether a file maps to a record of any status (M3, M4).
+function recordMapper(mappings, features) {
+  const recordPaths = new Set(features.records.map((r) => r.rel));
+  return (f) => mappings.some((m) => m.docs.some((d) => recordPaths.has(d)) && matchesAny(f, m.source));
+}
+
+// The tracked files M3 checks: they match mustMap, are not exceptions, and are not test files.
+function mustMapFiles(cfg, files) {
+  const { settings } = cfg;
+  return files.filter((f) => matchesAny(f, settings.mustMap) && !matchesAny(f, settings.mustMapExceptions) && !isTestFile(cfg, f));
 }
 
 // ── baseline ─────────────────────────────────────────────────────────────────
@@ -669,6 +683,41 @@ function loadBaseline(cfg, report) {
   if (!baseline.error) return baseline;
   report?.add('M4', rel, `${baseline.error}. Fix it, or delete the file if nothing is left in it.`);
   return EMPTY_BASELINE;
+}
+
+// The baseline the repo needs as it is now: every file M3 would report, and,
+// when the automation module is on, every linked spec file with a test that
+// names no case (L1). The baseline on disk is ignored.
+function baselineFromRepo(cfg) {
+  const features = loadFeatures(cfg);
+  const report = new Report();
+  const mappings = loadCodeMap(cfg, report);
+  if (!mappings) throw new UsageError(report.problems[0].message);
+  const files = trackedFiles(cfg.root);
+  const mapsToRecord = recordMapper(mappings, features);
+  const unmapped = mustMapFiles(cfg, files).filter((f) => !mapsToRecord(f));
+  const unlinkedSpecs = !cfg.automation.enabled || !cfg.automation.specGlob ? [] : linkedSpecFiles(cfg, files).filter(
+    (f) => findTests(readText(join(cfg.root, f))).some((t) => titleIds(cfg, t.title).length === 0),
+  );
+  return { unmapped: unmapped.sort(), unlinkedSpecs: unlinkedSpecs.sort() };
+}
+
+// qa-check baseline: print the baseline the repo needs now. With --write, create
+// the file; never replace one, because the baseline only shrinks (K3).
+function baseline(cfg, flags) {
+  const data = baselineFromRepo(cfg);
+  const text = `${JSON.stringify(data, null, 2)}\n`;
+  if (!flags.write) {
+    process.stdout.write(text);
+    return 0;
+  }
+  const rel = cfg.settings.baseline;
+  if (existsSync(join(cfg.root, rel))) {
+    throw new UsageError(`${rel} already exists. The baseline only shrinks (K3): remove entries as you map code and link tests, and never write it again.`);
+  }
+  writeFileSync(join(cfg.root, rel), text);
+  console.log(`qa-check baseline: wrote ${rel}: ${data.unmapped.length} unmapped path${data.unmapped.length === 1 ? '' : 's'}, ${data.unlinkedSpecs.length} unlinked spec file${data.unlinkedSpecs.length === 1 ? '' : 's'}.`);
+  return 0;
 }
 
 // ── links: L1–L6 ─────────────────────────────────────────────────────────────
@@ -753,15 +802,22 @@ function normalizePath(p) {
   return p.replace(/\\/g, '/').replace(/^\.\//, '');
 }
 
+// The tracked spec files whose tests must name a case: they match specGlob and
+// are not under unlinkedDirs. (The baseline's unlinkedSpecs are still linked files.)
+function linkedSpecFiles(cfg, files) {
+  const dirs = cfg.automation.unlinkedDirs.map((d) => normalizePath(d).replace(/\/?$/, '/'));
+  return files.filter((f) => matchesAny(f, [cfg.automation.specGlob]) && !dirs.some((d) => f.startsWith(d)));
+}
+
 function checkLinks(cfg, features, report) {
   const { root } = cfg;
-  const { specGlob, unlinkedDirs } = cfg.automation;
+  const { specGlob } = cfg.automation;
   if (!specGlob) {
     throw new UsageError(`The automation module is on but has no specGlob. Set modules.automation.specGlob in ${MANIFEST}, for example "e2e/**/*.spec.ts".`);
   }
-  const dirs = unlinkedDirs.map((d) => normalizePath(d).replace(/\/?$/, '/'));
-  const specs = trackedFiles(root).filter((f) => matchesAny(f, [specGlob]));
-  const linked = specs.filter((f) => !dirs.some((d) => f.startsWith(d)));
+  const files = trackedFiles(root);
+  const specs = files.filter((f) => matchesAny(f, [specGlob]));
+  const linked = linkedSpecFiles(cfg, files);
 
   const cases = new Map(); // id → { c, file }
   for (const f of features.caseFiles) {
@@ -1425,7 +1481,7 @@ function printReport(label, report) {
 
 // The options each command takes, besides --root. A value option takes the next argument.
 const VALUE_OPTIONS = { select: ['feature', 'priority', 'type', 'role', 'tag', 'format'] };
-const SWITCH_OPTIONS = { index: ['check'] };
+const SWITCH_OPTIONS = { index: ['check'], baseline: ['write'] };
 
 function parseArgs(argv) {
   const opts = { command: null, args: [], flags: {}, root: process.cwd() };
@@ -1459,7 +1515,7 @@ function parseArgs(argv) {
   return opts;
 }
 
-const USAGE = 'Usage: node scripts/qa-check.mjs <records|cases|map|links|coverage|all|select [options]|index [--check]|commit-msg <file>|commit-range <base> <head>> [--root <dir>]';
+const USAGE = 'Usage: node scripts/qa-check.mjs <records|cases|map|links|coverage|all|select [options]|index [--check]|baseline [--write]|commit-msg <file>|commit-range <base> <head>> [--root <dir>]';
 
 function main(argv) {
   const opts = parseArgs(argv);
@@ -1486,6 +1542,8 @@ function main(argv) {
     case 'index':
       if (opts.flags.check) return printReport('index', runChecks(cfg, ['records', 'cases', 'index']));
       return writeIndex(cfg);
+    case 'baseline':
+      return baseline(cfg, opts.flags);
     case 'commit-msg':
       if (opts.args.length === 0) throw new UsageError('commit-msg needs the commit message file: the hook\'s $1.');
       if (!existsSync(opts.args[0])) throw new UsageError(`The commit message file ${opts.args[0]} does not exist.`);

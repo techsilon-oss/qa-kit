@@ -1,6 +1,6 @@
 # QA Kit
 
-> **Pre-release. Not ready to install.** The checks are built. `/qa-init` and the other skills ship in a later phase of v0.1. [CHANGELOG.md](CHANGELOG.md) lists what is built.
+> **Pre-release. Not ready to install.** The checks, `/qa-init` and `/qa-doctor` are built on the `dev` branch; installing the plugin takes `main`, which has none of them yet. The authoring skills ship in a later phase of v0.1. [CHANGELOG.md](CHANGELOG.md) lists what is built.
 
 QA Kit keeps what your product should do, how it is tested, and whether the tests pass, linked and checked in your repository. A check fails when the code, the record and the tests disagree. It is not a test runner: your test tools run the tests.
 
@@ -42,26 +42,32 @@ The full list, and the core and modules with the version each ships in: [spec §
 
 ## Quick start
 
-None yet: QA Kit is not ready to install. When `/qa-init` ships, you install the plugin (Claude Code 2.1.275 or later) and run `/qa-init` in a repo:
+None yet: QA Kit is not ready to install. Once it is on `main`, you install the plugin (Claude Code 2.1.275 or later):
 
 ```bash
 claude plugin marketplace add techsilon-oss/qa-kit
 claude plugin install qa-kit@qa-kit-marketplace
 ```
 
-Every check also runs without Claude Code, in a terminal, a git hook or CI: `node scripts/qa-check.mjs all` from the root of a repo that has `qa-kit.json`.
+Then, at the root of a repo:
+
+1. Run `/qa-init`. It looks at the repo, asks up to five questions with defaults, shows what it will write, and writes it on your yes. It never overwrites a file, commits, installs packages or changes git config: it lists those as next steps.
+2. Do the next steps it lists, then commit.
+3. Run `/qa-doctor` to see what the repo has against what it declares.
+
+Without Claude Code, the installer runs in a terminal: `node <plugin folder>/skills/qa-init/qa-init.mjs plan`, then `apply` with the same options (see the top of that file). Every check also runs without Claude Code, in a terminal, a git hook or CI: `node scripts/qa-check.mjs all` from the root of a repo that has `qa-kit.json`.
 
 ## What it does on your machine
 
-These rows describe `qa-check` and `qa-doctor`, the parts that are built.
+These rows describe `qa-check` and `qa-doctor`, the scripts copied into your repo. `/qa-init` writes the files listed in [spec §13.2](docs/SPEC.md), once, on your yes.
 
 | | |
 |---|---|
 | **Reads** | The files git tracks (`git ls-files`), `qa-kit.json`, the code → record map (`scripts/source-doc-map.json` by default), and `qa-baseline.json` if it exists. `commit-msg` also reads the staged files and the commit message; `commit-range` reads the commits of the range. `qa-doctor` also reads `package.json`, the `commit-msg` hook and the CI files |
-| **Writes** | Only `qa-check index`, which writes the data index (`qa-index.json` by default). `coverage`, `select` and `qa-doctor` print to the terminal |
+| **Writes** | Only `qa-check index`, which writes the data index (`qa-index.json` by default), and `qa-check baseline --write`, which creates `qa-baseline.json` once. `coverage`, `select` and `qa-doctor` print to the terminal |
 | **Runs** | `git` |
 | **Network** | None. Installing the plugin downloads QA Kit from GitHub |
-| **Never** | Commits, pushes, or changes a file |
+| **Never** | Commits, pushes, or changes a file other than those two |
 | **Depends on** | Node 22 or later and git. `qa-check.mjs` has its one package, `yaml`, built in, so your repo needs no `package.json` and no `npm install` |
 
 **Pin a release.** No release is tagged yet. Until one is, pin by commit: copy `qa-check.mjs` and `qa-doctor.mjs` from `skills/qa-init/templates/scripts/` at the commit you choose into `scripts/` in your repo. Fix bugs here, never in the copy.
@@ -86,6 +92,7 @@ Your feature records and case files stay where they are.
 | `qa-check all` | `records`, `cases`, `map`, and `links` and `index --check` when their module is on | [§6.5](docs/SPEC.md) |
 | `qa-check select` | Picks cases by feature, priority, type, role or tag. Prints IDs, a test plan, or a filter pattern for your test tool. Never fails, except on a bad option | [§6.6](docs/SPEC.md) |
 | `qa-check index` | Writes the data index. With `--check`, fails (I1) when the index is not current | [§9](docs/SPEC.md) |
+| `qa-check baseline` | Prints the baseline the repo needs now. With `--write`, creates `qa-baseline.json`; never replaces it | [§6.7](docs/SPEC.md) |
 | `qa-check commit-msg <file>` | Commit-time coupling (K1–K4), from the repo's `commit-msg` hook | [§7](docs/SPEC.md) |
 | `qa-check commit-range <base> <head>` | K1–K4 over a range of commits, in CI. Catches a commit that skipped the hook | [§7.1](docs/SPEC.md) |
 

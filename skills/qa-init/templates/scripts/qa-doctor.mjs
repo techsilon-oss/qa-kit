@@ -117,9 +117,13 @@ function git(root, args) {
 }
 
 // The commit-msg hook git runs: core.hooksPath, or the repo's hooks folder.
+// husky sets core.hooksPath to .husky/_, its own wrappers; the repo's hooks are in .husky/.
+const HUSKY_INTERNAL = /(^|\/)\.husky\/_\/?$/;
+
 function commitMsgHook(root) {
-  const hooksPath = git(root, ['config', 'core.hooksPath']);
-  const path = hooksPath ? resolve(root, hooksPath, 'commit-msg') : (() => {
+  const hooksPath = (git(root, ['config', 'core.hooksPath']) ?? '').replace(/\\/g, '/');
+  const dir = HUSKY_INTERNAL.test(hooksPath) ? hooksPath.replace(/_\/?$/, '') : hooksPath;
+  const path = hooksPath ? resolve(root, dir, 'commit-msg') : (() => {
     const p = git(root, ['rev-parse', '--git-path', 'hooks/commit-msg']);
     return p ? resolve(root, p) : null;
   })();

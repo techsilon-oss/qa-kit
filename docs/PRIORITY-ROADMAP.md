@@ -49,9 +49,10 @@ After Phase 4b the kit is usable: a `dev` → `main` PR makes it installable.
 
 - Done: `qa-check.mjs` is one file with `yaml` built in (spec §17): the source in `src/`, `npm run build`, and a test that the vendored file matches a fresh build.
 - Done: the doctor needs `package.json` and its scripts only when the repo has a `package.json`, and no longer asks for `yaml` (spec §14.1).
-- `/qa-init` writes the baseline (`unmapped` and `unlinkedSpecs`) from the repo as it is.
-- `skills/qa-init/SKILL.md`: preflight; questions with defaults (modules, paths, case prefix pattern, test accounts placeholder, the example feature); non-destructive, idempotent install; `package.json` script merge; optional `govkit.json` guardrail entry (spec §14.2); summary table.
-- `skills/qa-doctor/SKILL.md`.
+- Done: `/qa-init` writes the baseline from the repo as it is, with `qa-check baseline --write` (spec §6.7).
+- Done: `skills/qa-init/SKILL.md` and its installer `qa-init.mjs` (spec §13.2): preflight; questions with defaults (automation, spec glob, example feature, `mustMap`, govkit entry); non-destructive, idempotent install; `package.json` script merge; summary and next steps. The case ID pattern keeps its default and the test accounts stay placeholders, both edited after install (DEC-019).
+- Done: `skills/qa-doctor/SKILL.md`.
+- Before the `dev` → `main` PR: the two `claude plugin validate --strict` warnings (`CLAUDE.md` at the plugin root; no icon).
 
 ### Phase 5 — Authoring skills
 
