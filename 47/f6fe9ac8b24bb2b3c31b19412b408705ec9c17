@@ -1,0 +1,43 @@
+CHANGELOG.md
+  s_ea61bafd530159::t_9043e26be893c5 47-50,69-71
+README.md
+  s_ea61bafd530159::t_d36d83cfe7bab9 3,45,52-58,62,67,70,95
+docs/PRIORITY-ROADMAP.md
+  s_ea61bafd530159::t_a0210a247b9e00 52-55
+docs/PROJECT-HUB.md
+  s_ea61bafd530159::t_ee9acfa1eda7d5 12,57-59
+docs/SPEC.md
+  s_ea61bafd530159::t_9edbd659a11ebe 344,346,397-406,638,659-678,702
+skills/qa-doctor/SKILL.md
+  s_ea61bafd530159::t_e1ba13d5defdd4 1-78
+skills/qa-init/SKILL.md
+  s_ea61bafd530159::t_758f8e50afbf7a 1-77
+skills/qa-init/qa-init.mjs
+  s_ea61bafd530159::t_144a95be47ef67 1-405
+skills/qa-init/templates/scripts/qa-check.mjs
+  s_ea61bafd530159::t_063c5a73e677e0 7875-7879,7886,7890,7897-7904,7923-7925,7928-7956,8026-8029,8032,8036-8038,8083-8084,8593,8624,8650-8651
+skills/qa-init/templates/scripts/qa-doctor.mjs
+  s_ea61bafd530159::t_c1036017e9843e 120-122,124-126
+src/qa-check.mjs
+  s_ea61bafd530159::t_661118511544d2 16-18,619-621,642-653,688-722,805-811,814,818-820,1484,1518,1545-1546
+test/qa-check-core.test.mjs
+  s_ea61bafd530159::t_d7c12ff2c06cd7 162-222
+test/qa-init.test.mjs
+  s_ea61bafd530159::t_512ac94a067310 1-268
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "47f6fe9ac8b24bb2b3c31b19412b408705ec9c17",
+  "prompts": {},
+  "sessions": {
+    "s_ea61bafd530159": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c5c86d34-9541-423a-9811-4d9ea0436e93",
+        "model": "unknown"
+      },
+      "human_author": "Sujit Gangadharan <45203324+jisujit@users.noreply.github.com>"
+    }
+  }
+}
