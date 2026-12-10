@@ -140,9 +140,11 @@ docs/features/
 ├── <feature-id>.md          ← feature record
 └── <feature-id>.cases.yaml  ← case file
 qa-kit.json                  ← manifest and settings
+qa-baseline.json             ← existing unmapped code and unlinked spec files (§6.3)
 scripts/qa-check.mjs         ← the checks (vendored)
 scripts/qa-doctor.mjs        ← the doctor (vendored)
 scripts/source-doc-map.json  ← code → doc map (shared with govkit, if present)
+.github/workflows/qa-kit.yml ← the CI workflow (§7.1)
 ```
 
 ### 5.2 Feature record
@@ -337,7 +339,7 @@ The map may also name docs that are not feature records (it is shared with govki
 | M1 | A mapping names a record or a case file that does not exist |
 | M2 | An active record maps from no code: no mapping that names the record has a `source` glob that matches a tracked file. Draft and retired records are skipped |
 | M3 | A tracked file (`git ls-files`) that matches `mustMap` maps to no record of any status (unless it is a test file, is in `mustMapExceptions`, or is in the baseline's `unmapped` list) |
-| M4 | A baseline entry is stale: a path in `unmapped` now maps to a record or no longer exists, or a file in `unlinkedSpecs` now has only linked tests or no longer exists. Remove it from the baseline |
+| M4 | A baseline entry is stale: a path in `unmapped` now maps to a record or no longer exists, or a file in `unlinkedSpecs` now has only linked tests or no longer exists. Remove it from the baseline. Also fails when the baseline file is not valid JSON, or its lists are not lists of paths |
 
 If the map file does not exist, `/qa-init` creates it with an example mapping that gates nothing until edited, and the doctor says so. If it is still missing, or is not valid JSON with a `mappings` list, `qa-check map` fails with M1.
 
@@ -429,6 +431,12 @@ The commit-msg hook runs only on a machine that has it. A commit from the GitHub
 - The rules above apply unchanged, except the limit with `--amend`, which does not arise.
 
 The CI workflow template (installed by `/qa-init`) runs it on every push and every pull request. For a pull request, and for a push to a branch other than the target branch, `<base>` is the merge base with the target branch. For a push to the target branch itself, `<base>` is the branch tip before the push.
+
+- The target branch is the workflow's `QA_TARGET_BRANCH` setting (default `main`). For a `dev` → `main` flow, set it to `dev`.
+- A push to the target branch whose previous tip is not in the history (a first push, or a force push) has no range. The step prints a warning and passes.
+- If the target branch does not exist on `origin`, the step fails and says to set `QA_TARGET_BRANCH`.
+- The workflow checks out the full history (`fetch-depth: 0`). With a shallow clone, `<base>` is not a commit, and `commit-range` fails with a usage error.
+- K3 runs at commit time only. A baseline that grows without the hook is caught at review, and M4 reports any entry that is no longer needed.
 
 ## 8. Automation module
 
@@ -643,9 +651,26 @@ A new repo skips step 2: it writes records as features are built.
 - Reports QA Kit files found on disk but not declared ("installed but not in the manifest").
 - Reports adoption progress as **findings, not failures**: the number of draft records, and the number of paths left in the baseline.
 - Reports "example feature still present" as a finding while any file of the example feature (§8.4) exists.
-- `--ci`: exit `1` if anything is MISSING. PLANNED never fails the run.
-- `config`: prints the manifest as a readable table.
-- Dependency-free: Node built-ins only.
+- `--ci`: exit `1` if anything is MISSING, or if `qa-kit.json` does not exist. PLANNED never fails the run. Without `--ci` the doctor always exits `0`.
+- `config`: prints the manifest as readable tables: the modules, the settings, and the `sdlc` steps.
+- Dependency-free: Node built-ins and git. It runs before `npm install`.
+
+**What each module needs when it is on.** A module that lacks any of these is MISSING, with the missing parts listed:
+
+| Module | Needs |
+|---|---|
+| core (`vendored`) | `scripts/qa-check.mjs`, `scripts/qa-doctor.mjs`, the records README, the code map, `package.json` with the `qa:check` and `qa:doctor` scripts and the `yaml` package, a `commit-msg` hook that runs `qa-check commit-msg` (or `npm run qa:commit-msg`), and a CI file that runs `qa-check all` (or `npm run qa:check`) and `qa-check commit-range` |
+| core (`native`) | An `evidence` entry for `records`, `cases`, `coupling` and `coverage`, and `links` when the automation module is on. Each is `npm run <script>` (the script must exist) or `commit-msg hook: <path>` (the file must exist) |
+| automation | `specGlob`, and a reader that this version builds |
+| index | The data index file |
+
+The doctor finds the hook through `core.hooksPath`, or else the repo's hooks folder. It reads CI files from `.github/workflows/`, `azure-pipelines.yml` and `.gitlab-ci.yml`.
+
+**Companions:** a companion is OK when `<name>.json` exists at the repo root. With `status: planned` and no such file, it is PLANNED, with its issue link (`issue` may be `null` until the issue exists). Any other status with no such file is MISSING.
+
+**Installed but not in the manifest:** the data index file while the index module is off; a Playwright config while the automation module is off; a `qa-kit-<name>.json` that `companions` does not list.
+
+**Findings:** the draft count (records whose frontmatter status is `draft`, read line by line), the baseline size per list, and the example feature files that still exist. None of them fails `--ci`.
 
 ### 14.2 Inside govkit's doctor
 
@@ -723,7 +748,7 @@ Security scans are not a QA Kit companion. They belong to the security kit that 
 
 - Runners (`qa-check.mjs`, `qa-doctor.mjs`) use Node built-ins plus **one** dependency: the `yaml` npm package, installed per repo as a dev dependency (the same pattern as `tsx` for govkit's release gate). Verify the current version of `yaml` before you pin it.
 - Node 22 or later.
-- **Open, decide in Phase 4:** ship `qa-check.mjs` as one file with `yaml` built in, so that a repository with no `package.json` (for example Java, .NET or Python) needs only Node.
+- **Open, decide before Phase 4b (`/qa-init`):** ship `qa-check.mjs` as one file with `yaml` built in, so that a repository with no `package.json` (for example Java, .NET or Python) needs only Node.
 - Tests use `node:test`, with fixture repos under `test/fixtures/`. Every check ID (R1…L6, K1–K4) has a passing and a failing fixture.
 - Vendored files are copied verbatim into a repo, and the manifest records `vendoredVersion`. Fix bugs in `qa-kit`, never in a copy.
 - Messages are plain language: what, where, what to do.

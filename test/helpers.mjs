@@ -15,6 +15,18 @@ export function cleanEnv(extra = {}) {
   return { ...env, ...extra };
 }
 
+// Remove a temp repo. On Windows another process (a virus scanner, the search
+// indexer, a git process that has just exited) can hold the folder (EPERM,
+// ENOTEMPTY). Retry, then leave the folder in the temp directory: a cleanup that
+// fails is not a test failure.
+export function removeTemp(root) {
+  try {
+    rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch (err) {
+    if (err.code !== 'EPERM' && err.code !== 'ENOTEMPTY' && err.code !== 'EBUSY') throw err;
+  }
+}
+
 export function git(cwd, ...args) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', env: cleanEnv() });
 }
@@ -30,7 +42,7 @@ export function writeFiles(root, files) {
 // Create a temp repo. With `files`, stage them and commit with `message`.
 export function makeRepo(t, { files = null, message = 'initial commit' } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'qa-kit-test-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(() => removeTemp(root));
   git(root, 'init', '-q', '-b', 'main');
   git(root, 'config', 'user.name', 'Test');
   git(root, 'config', 'user.email', 'test@example.com');

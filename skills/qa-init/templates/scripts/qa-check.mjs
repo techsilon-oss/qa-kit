@@ -5,7 +5,7 @@
 // Usage (from the repo root):
 //   node scripts/qa-check.mjs records     feature records (R1–R6)
 //   node scripts/qa-check.mjs cases       case files (C1–C10)
-//   node scripts/qa-check.mjs map         the code → record map (M1–M3)
+//   node scripts/qa-check.mjs map         the code → record map and the baseline (M1–M4)
 //   node scripts/qa-check.mjs links       browser tests ↔ cases (L1–L6), when the automation module is on
 //   node scripts/qa-check.mjs coverage    a Markdown coverage table; never fails
 //   node scripts/qa-check.mjs all         records, cases, map, and links and index --check when their module is on
@@ -14,8 +14,11 @@
 //   node scripts/qa-check.mjs index [--check]
 //                                         write the data index; with --check, fail (I1) when it is not current
 //   node scripts/qa-check.mjs commit-msg <file>
-//                                         commit-time coupling (K1, K2, K4); run it
+//                                         commit-time coupling (K1–K4); run it
 //                                         from the commit-msg hook with the hook's $1
+//   node scripts/qa-check.mjs commit-range <base> <head>
+//                                         K1, K2 and K4 over the combined change of a
+//                                         range of commits; run it in CI
 //
 // Options:
 //   --root <dir>   the repo root (default: the current directory)
@@ -606,14 +609,64 @@ function checkMap(cfg, features, report) {
     }
   }
 
-  // M3: every tracked file that must be mapped maps to a record.
+  // M3: every tracked file that must be mapped maps to a record, unless the baseline lists it.
+  const baseline = loadBaseline(cfg, report);
+  const unmapped = new Set(baseline.unmapped);
   const mapsToRecord = (f) => mappings.some((m) => m.docs.some((d) => recordPaths.has(d)) && matchesAny(f, m.source));
   for (const f of files) {
-    if (!matchesAny(f, settings.mustMap) || matchesAny(f, settings.mustMapExceptions) || isTestFile(cfg, f)) continue;
+    if (!matchesAny(f, settings.mustMap) || matchesAny(f, settings.mustMapExceptions) || isTestFile(cfg, f) || unmapped.has(f)) continue;
     if (!mapsToRecord(f)) {
       report.add('M3', f, `The file matches mustMap but maps to no record. Add it to a mapping in ${settings.codeMap}, or, if it is never a feature, to mustMapExceptions in ${MANIFEST}.`);
     }
   }
+
+  // M4: every baseline entry is still needed. The baseline only shrinks (K3).
+  const tracked = new Set(files);
+  const stale = (p, why) => report.add('M4', settings.baseline, `${p} ${why}. Remove it from the baseline.`);
+  for (const p of baseline.unmapped) {
+    if (!tracked.has(p)) stale(p, 'is in "unmapped" but no longer exists');
+    else if (mapsToRecord(p)) stale(p, 'is in "unmapped" but now maps to a record');
+  }
+  for (const p of baseline.unlinkedSpecs) {
+    if (!tracked.has(p)) stale(p, 'is in "unlinkedSpecs" but no longer exists');
+    else if (findTests(readText(join(root, p))).every((t) => titleIds(cfg, t.title).length > 0)) {
+      stale(p, 'is in "unlinkedSpecs" but every test in it now names a case');
+    }
+  }
+}
+
+// ── baseline ─────────────────────────────────────────────────────────────────
+//
+// Existing code that maps to no record (M3) and existing spec files with unlinked
+// tests (L1), recorded by /qa-init so a check does not fail on the first day.
+
+const EMPTY_BASELINE = { unmapped: [], unlinkedSpecs: [] };
+
+// Returns { unmapped, unlinkedSpecs }, or { error } when the text is not a baseline.
+function parseBaseline(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (err) {
+    return { error: `The baseline is not valid JSON (${err.message})` };
+  }
+  const isPathList = (v) => v === undefined || (Array.isArray(v) && v.every((p) => typeof p === 'string'));
+  if (!isPlainObject(data) || !isPathList(data.unmapped) || !isPathList(data.unlinkedSpecs)) {
+    return { error: 'The baseline is not { "unmapped": [...], "unlinkedSpecs": [...] } with lists of paths' };
+  }
+  return { unmapped: data.unmapped ?? [], unlinkedSpecs: data.unlinkedSpecs ?? [] };
+}
+
+// The baseline on disk. A missing file is an empty baseline. With a report, a
+// broken file is an M4 problem; without one, it reads as empty.
+function loadBaseline(cfg, report) {
+  const rel = cfg.settings.baseline;
+  const path = join(cfg.root, rel);
+  if (!existsSync(path)) return EMPTY_BASELINE;
+  const baseline = parseBaseline(readText(path));
+  if (!baseline.error) return baseline;
+  report?.add('M4', rel, `${baseline.error}. Fix it, or delete the file if nothing is left in it.`);
+  return EMPTY_BASELINE;
 }
 
 // ── links: L1–L6 ─────────────────────────────────────────────────────────────
@@ -717,6 +770,8 @@ function checkLinks(cfg, features, report) {
 
   const testsByFile = new Map();
   for (const f of specs) testsByFile.set(f, findTests(readText(join(root, f))));
+  // A spec file in the baseline may hold tests that name no case (L1). qa-check map reports a broken baseline.
+  const unlinkedSpecs = new Set(loadBaseline(cfg, null).unlinkedSpecs);
 
   // L1–L4: every test in a linked file proves cases that exist and name its file.
   for (const f of linked) {
@@ -724,6 +779,7 @@ function checkLinks(cfg, features, report) {
       const where = `${f}:${t.line}`;
       const ids = titleIds(cfg, t.title);
       if (ids.length === 0) {
+        if (unlinkedSpecs.has(f)) continue;
         report.add('L1', where, `The test "${t.title}" names no case ID at the start of its title. Start the title with the ID of the case it proves, for example "SIGN-01 …". If it proves no case, add the case first.`);
         continue;
       }
@@ -758,14 +814,8 @@ function checkLinks(cfg, features, report) {
 // ── coverage ─────────────────────────────────────────────────────────────────
 
 function baselineSize(cfg) {
-  const path = join(cfg.root, cfg.settings.baseline);
-  if (!existsSync(path)) return 0;
-  try {
-    const data = JSON.parse(readText(path));
-    return toList(data?.unmapped).length + toList(data?.unlinkedSpecs).length;
-  } catch {
-    return 0;
-  }
+  const baseline = loadBaseline(cfg, null);
+  return baseline.unmapped.length + baseline.unlinkedSpecs.length;
 }
 
 function coverage(cfg, features) {
@@ -1008,10 +1058,53 @@ function writeIndex(cfg) {
   return 0;
 }
 
-// ── commit-msg: K1, K2, K4 ───────────────────────────────────────────────────
+// ── commit-msg (K1–K4) and commit-range (K1, K2, K4) ─────────────────────────
 //
-// Runs from the repo's commit-msg hook. Reads the staged files and their staged
-// content (git show :<path>), and compares case files with HEAD.
+// commit-msg runs from the repo's commit-msg hook. It reads the staged files and
+// their staged content (git show :<path>), and compares them with HEAD.
+// commit-range runs in CI. It reads the combined change of <base>..<head>: <base>
+// takes the place of HEAD, and <head> the place of the staged copy.
+//
+// A change: { root, before, after, files(filter), words }. `before` and `after`
+// are revs; an `after` of '' means the index. `words` fit the messages to it.
+
+function stagedChange(root) {
+  return {
+    root,
+    before: 'HEAD',
+    after: '',
+    files: (filter) => gitOut(root, ['diff', '--cached', '--name-only', '-z', `--diff-filter=${filter}`]).split('\0').filter(Boolean),
+    words: {
+      subject: 'The commit',
+      unchanged: 'is not staged',
+      fix: 'Stage it',
+      message: 'the commit message',
+      caseFile: 'The staged case file',
+    },
+  };
+}
+
+function rangeChange(root, base, head) {
+  return {
+    root,
+    before: base,
+    after: head,
+    files: (filter) => gitOut(root, ['diff', '--name-only', '-z', `--diff-filter=${filter}`, base, head, '--']).split('\0').filter(Boolean),
+    words: {
+      subject: `The range ${base}..${head}`,
+      unchanged: 'is not changed in the range',
+      fix: 'Change it in the range',
+      message: 'the message of a commit in the range',
+      caseFile: `The case file at ${head}`,
+    },
+  };
+}
+
+// Every file at `rev`; '' means the index.
+function filesAt(root, rev) {
+  const args = rev === '' ? ['ls-files', '-z'] : ['ls-tree', '-r', '-z', '--name-only', rev];
+  return gitOut(root, args).split('\0').filter(Boolean);
+}
 
 function gitOut(root, args) {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
@@ -1040,8 +1133,13 @@ function isMerge(root) {
   return existsSync(resolve(root, path));
 }
 
-function stagedFiles(root, filter) {
-  return gitOut(root, ['diff', '--cached', '--name-only', '-z', `--diff-filter=${filter}`]).split('\0').filter(Boolean);
+function isCommit(root, rev) {
+  try {
+    gitOut(root, ['rev-parse', '--verify', '-q', `${rev}^{commit}`]);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // The message as git will store it: no "#" comment lines, nothing below a scissors line.
@@ -1066,16 +1164,18 @@ function parseTrailers(lines, name) {
 const MIN_REASON = 10;
 
 // Is `subject` excused by a trailer? Returns null when excused, or the reason it is not.
-function trailerFor(trailers, subject, name, form) {
+function trailerFor(trailers, subject, name, form, words) {
   const own = trailers.filter((t) => t.subject === subject);
-  if (own.length === 0) return `Stage it, or add "${name}: ${form} — <reason>" to the commit message.`;
+  if (own.length === 0) return `${words.fix}, or add "${name}: ${form} — <reason>" to ${words.message}.`;
   if (own.some((t) => t.reason.length >= MIN_REASON)) return null;
   return `The reason in "${own[0].line}" is too short. Write ${MIN_REASON} or more characters after the dash.`;
 }
 
-function stagedCodeMap(cfg) {
+// The code map at the end of the change. For a staged change, an untracked map on disk counts.
+function codeMapAfter(cfg, change) {
   const rel = cfg.settings.codeMap;
-  const text = gitShow(cfg.root, '', rel) ?? (existsSync(join(cfg.root, rel)) ? readText(join(cfg.root, rel)) : null);
+  const onDisk = change.after === '' && existsSync(join(cfg.root, rel));
+  const text = gitShow(cfg.root, change.after, rel) ?? (onDisk ? readText(join(cfg.root, rel)) : null);
   if (text === null) return [];
   try {
     const data = JSON.parse(text);
@@ -1102,13 +1202,15 @@ function isCaseFilePath(cfg, p) {
   return p.startsWith(dir) && p.endsWith(cfg.settings.casesSuffix) && !p.slice(dir.length).includes('/');
 }
 
-// K1: staged code needs its records staged, or a Docs-Reviewed trailer per record.
-function checkK1(cfg, staged, message, report, notes) {
+// K1: changed code needs its records changed too, or a Docs-Reviewed trailer per record.
+function checkK1(cfg, change, message, report, notes) {
+  const { words } = change;
   const name = cfg.settings.trailers.recordReviewed;
   const trailers = parseTrailers(message, name);
+  const staged = change.files('ACMR');
   const stagedSet = new Set(staged);
   const code = staged.filter((f) => !isTestFile(cfg, f) && !isRecordPath(cfg, f) && !isCaseFilePath(cfg, f));
-  const mappings = stagedCodeMap(cfg);
+  const mappings = codeMapAfter(cfg, change);
 
   const needed = new Map(); // record or case file → code that needs it
   for (const m of mappings) {
@@ -1123,15 +1225,16 @@ function checkK1(cfg, staged, message, report, notes) {
 
   for (const [doc, hits] of [...needed].sort(([a], [b]) => a.localeCompare(b))) {
     if (stagedSet.has(doc)) continue;
-    const exists = existsSync(join(cfg.root, doc)) || gitShow(cfg.root, '', doc) !== null || gitShow(cfg.root, 'HEAD', doc) !== null;
+    const onDisk = change.after === '' && existsSync(join(cfg.root, doc));
+    const exists = onDisk || gitShow(cfg.root, change.after, doc) !== null || gitShow(cfg.root, change.before, doc) !== null;
     if (!exists) continue; // the doc exists nowhere; qa-check map reports it (M1)
     const files = [...hits].sort();
     const what = files.length === 1 ? files[0] : `${files[0]} and ${files.length - 1} more`;
     if (isRecordPath(cfg, doc)) {
-      const why = trailerFor(trailers, doc, name, doc);
-      if (why) report.add('K1', doc, `The commit changes ${what}, which maps to this record, but the record is not staged. ${why}`);
+      const why = trailerFor(trailers, doc, name, doc, words);
+      if (why) report.add('K1', doc, `${words.subject} changes ${what}, which maps to this record, but the record ${words.unchanged}. ${why}`);
     } else {
-      notes.push(`note: the commit changes ${what}, which maps to ${doc}. Check that its cases still hold.`);
+      notes.push(`note: ${words.subject.replace(/^The/, 'the')} changes ${what}, which maps to ${doc}. Check that its cases still hold.`);
     }
   }
 }
@@ -1154,16 +1257,18 @@ function sameValue(a, b) {
   return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 }
 
-// K2: a changed case with a browser link needs its spec staged, or a Test-Reviewed trailer.
-function checkK2(cfg, stagedWithDeletes, message, report) {
+// K2: a changed case with a browser link needs its spec changed too, or a Test-Reviewed trailer.
+function checkK2(cfg, change, message, report) {
+  const { words } = change;
   const name = cfg.settings.trailers.testReviewed;
   const trailers = parseTrailers(message, name);
+  const stagedWithDeletes = change.files('ACMRD');
   const stagedSet = new Set(stagedWithDeletes);
 
   for (const file of stagedWithDeletes.filter((f) => isCaseFilePath(cfg, f))) {
-    const before = parseCaseYaml(gitShow(cfg.root, 'HEAD', file)).cases;
-    if (!before) continue; // a new case file, or one that did not parse at HEAD
-    const after = new Map((parseCaseYaml(gitShow(cfg.root, '', file)).cases ?? []).map((c) => [c.id, c]));
+    const before = parseCaseYaml(gitShow(cfg.root, change.before, file)).cases;
+    if (!before) continue; // a new case file, or one that did not parse before the change
+    const after = new Map((parseCaseYaml(gitShow(cfg.root, change.after, file)).cases ?? []).map((c) => [c.id, c]));
 
     for (const old of before) {
       const now = after.get(old.id);
@@ -1178,20 +1283,37 @@ function checkK2(cfg, stagedWithDeletes, message, report) {
       const specs = [...new Set([...linksBefore, ...linksNow])].sort();
       const unstaged = specs.filter((s) => !stagedSet.has(s));
       if (unstaged.length === 0) continue;
-      const why = trailerFor(trailers, String(old.id), name, String(old.id));
+      const why = trailerFor(trailers, String(old.id), name, String(old.id), words);
       if (why) {
         const what = [...changed.map((k) => `its ${k}`), ...(unlinked.length ? ['its browser link'] : [])].join(', ');
-        report.add('K2', `${file} ${old.id}`, `The commit changes ${what}, but the linked test ${unstaged.join(', ')} is not staged. ${why}`);
+        report.add('K2', `${file} ${old.id}`, `${words.subject} changes ${what}, but the linked test ${unstaged.join(', ')} ${words.unchanged}. ${why}`);
       }
     }
   }
 }
 
+// K3: the staged baseline holds no path that the baseline at HEAD does not. Commit time only.
+function checkK3(cfg, change, report) {
+  const rel = cfg.settings.baseline;
+  if (!change.files('ACMR').includes(rel)) return;
+  const old = parseBaseline(gitShow(cfg.root, change.before, rel) ?? '');
+  if (old.error) return; // a first baseline, or none that can be read: nothing to compare with
+  const now = parseBaseline(gitShow(cfg.root, change.after, rel));
+  if (now.error) {
+    report.add('K3', rel, `${now.error}, so K3 cannot check that the baseline only shrinks. Fix it.`);
+    return;
+  }
+  const instead = { unmapped: 'Map the file to a record instead', unlinkedSpecs: 'Start the title of each of its tests with the ID of the case it proves instead' };
+  for (const list of ['unmapped', 'unlinkedSpecs']) {
+    const had = new Set(old[list]);
+    for (const p of now[list].filter((q) => !had.has(q)).sort()) {
+      report.add('K3', rel, `${change.words.subject} adds ${p} to "${list}". The baseline only shrinks: remove the path. ${instead[list]}.`);
+    }
+  }
+}
+
 function caseIdsIn(cfg, rev) {
-  const files =
-    rev === 'HEAD'
-      ? gitOut(cfg.root, ['ls-tree', '-r', '-z', '--name-only', 'HEAD']).split('\0').filter(Boolean)
-      : gitOut(cfg.root, ['ls-files', '-z']).split('\0').filter(Boolean);
+  const files = filesAt(cfg.root, rev);
   const ids = new Map(); // id → file
   const unreadable = [];
   for (const f of files.filter((p) => isCaseFilePath(cfg, p))) {
@@ -1202,42 +1324,72 @@ function caseIdsIn(cfg, rev) {
   return { ids, unreadable };
 }
 
-// K4: no commit removes a case ID that exists at HEAD.
-function checkK4(cfg, report) {
-  const before = caseIdsIn(cfg, 'HEAD');
-  const after = caseIdsIn(cfg, '');
+// K4: no change removes a case ID that exists before it.
+function checkK4(cfg, change, report) {
+  const { words } = change;
+  const before = caseIdsIn(cfg, change.before);
+  const after = caseIdsIn(cfg, change.after);
   for (const u of after.unreadable) {
-    report.add('K4', u.file, `The staged case file is not valid YAML (${u.error}), so K4 cannot check that no case was removed. Fix the syntax.`);
+    report.add('K4', u.file, `${words.caseFile} is not valid YAML (${u.error}), so K4 cannot check that no case was removed. Fix the syntax.`);
   }
   const unreadable = new Set(after.unreadable.map((u) => u.file));
   for (const [id, file] of [...before.ids].sort(([a], [b]) => a.localeCompare(b))) {
     if (after.ids.has(id) || unreadable.has(file)) continue;
-    report.add('K4', `${file} ${id}`, `The commit removes the case ${id}. Cases are never deleted: restore it and set "status: retired" on it instead.`);
+    report.add('K4', `${file} ${id}`, `${words.subject} removes the case ${id}. Cases are never deleted: restore it and set "status: retired" on it instead.`);
   }
 }
 
-function commitMsg(cfg, messageFile) {
-  const report = new Report();
-  const notes = [];
-  if (isMerge(cfg.root)) {
-    console.log('qa-check commit-msg: merge commit; skipped');
-    return 0;
-  }
-  const message = readMessage(messageFile);
-  checkK1(cfg, stagedFiles(cfg.root, 'ACMR'), message, report, notes);
-  if (hasHead(cfg.root)) {
-    checkK2(cfg, stagedFiles(cfg.root, 'ACMRD'), message, report);
-    checkK4(cfg, report);
-  }
+function printCoupling(label, report, notes, blocked) {
   for (const n of notes) console.log(n);
   if (report.problems.length === 0) {
-    console.log('qa-check commit-msg: OK');
+    console.log(`qa-check ${label}: OK`);
     return 0;
   }
   for (const p of report.problems) console.error(`${p.id}  ${p.where}: ${p.message}`);
   const n = report.problems.length;
-  console.error(`qa-check commit-msg: commit blocked, ${n} problem${n === 1 ? '' : 's'}.`);
+  console.error(`qa-check ${label}: ${blocked}${n} problem${n === 1 ? '' : 's'}.`);
   return 1;
+}
+
+function commitMsg(cfg, messageFile) {
+  if (isMerge(cfg.root)) {
+    console.log('qa-check commit-msg: merge commit; skipped');
+    return 0;
+  }
+  const report = new Report();
+  const notes = [];
+  const change = stagedChange(cfg.root);
+  const message = readMessage(messageFile);
+  checkK1(cfg, change, message, report, notes);
+  if (hasHead(cfg.root)) {
+    checkK2(cfg, change, message, report);
+    checkK3(cfg, change, report);
+    checkK4(cfg, change, report);
+  }
+  return printCoupling('commit-msg', report, notes, 'commit blocked, ');
+}
+
+// K1, K2 and K4 over the combined change of <base>..<head>. A trailer in the
+// message of any commit in the range counts. Merge commits are skipped.
+function commitRange(cfg, base, head) {
+  for (const rev of [base, head]) {
+    if (rev.startsWith('-') || !isCommit(cfg.root, rev)) {
+      throw new UsageError(`"${rev}" is not a commit in this repo. In CI, fetch the full history (actions/checkout with fetch-depth: 0).`);
+    }
+  }
+  const commits = gitOut(cfg.root, ['rev-list', '--no-merges', `${base}..${head}`]).split('\n').filter(Boolean);
+  if (commits.length === 0) {
+    console.log(`qa-check commit-range: no commits to check in ${base}..${head} (none, or only merge commits); skipped`);
+    return 0;
+  }
+  const message = gitOut(cfg.root, ['log', '--no-merges', '--format=%B', `${base}..${head}`]).split(/\r?\n/);
+  const report = new Report();
+  const notes = [];
+  const change = rangeChange(cfg.root, base, head);
+  checkK1(cfg, change, message, report, notes);
+  checkK2(cfg, change, message, report);
+  checkK4(cfg, change, report);
+  return printCoupling('commit-range', report, notes, '');
 }
 
 // ── CLI ──────────────────────────────────────────────────────────────────────
@@ -1299,12 +1451,12 @@ function parseArgs(argv) {
       throw new UsageError(`Unknown option "--${o.name}"${opts.command ? ` for ${opts.command}` : ''}. ${USAGE}`);
     }
   }
-  const want = opts.command === 'commit-msg' ? 1 : 0;
+  const want = { 'commit-msg': 1, 'commit-range': 2 }[opts.command] ?? 0;
   if (opts.args.length > want) throw new UsageError(`Unexpected argument "${opts.args[want]}".`);
   return opts;
 }
 
-const USAGE = 'Usage: node scripts/qa-check.mjs <records|cases|map|links|coverage|all|select [options]|index [--check]|commit-msg <file>> [--root <dir>]';
+const USAGE = 'Usage: node scripts/qa-check.mjs <records|cases|map|links|coverage|all|select [options]|index [--check]|commit-msg <file>|commit-range <base> <head>> [--root <dir>]';
 
 function main(argv) {
   const opts = parseArgs(argv);
@@ -1335,6 +1487,9 @@ function main(argv) {
       if (opts.args.length === 0) throw new UsageError('commit-msg needs the commit message file: the hook\'s $1.');
       if (!existsSync(opts.args[0])) throw new UsageError(`The commit message file ${opts.args[0]} does not exist.`);
       return commitMsg(cfg, resolve(opts.args[0]));
+    case 'commit-range':
+      if (opts.args.length < 2) throw new UsageError('commit-range needs two commits: <base> <head>. In CI, <base> is the merge base with the target branch.');
+      return commitRange(cfg, opts.args[0], opts.args[1]);
     default:
       throw new UsageError(`Unknown command "${opts.command}". ${USAGE}`);
   }

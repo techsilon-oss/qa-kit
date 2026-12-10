@@ -11,9 +11,10 @@ Phases 0–3a are done (see the hub). Each phase ends with `npm test` green, a r
 | Phase | What | Starts when |
 |---|---|---|
 | **3c** | Core additions from the spec update of 2026-12-10: R6, C9, C10, `qa-check select`, the data index and I1, `reader` in the manifest | **Done** 2026-12-10 |
+| **4a** | Baseline (M4, K3), `commit-range`, the doctor, the manifest and CI workflow templates: the parts of Phase 4 that do not need the starter | **Done** 2026-12-10 (the owner OK'd starting it before 3b) |
 | **3b** | Playwright starter | **Gated:** the owner confirms that the sign-in and cleanup pattern has passed signed-in runs in a real repo |
-| **4** | Manifest, doctor and `/qa-init` | Phase 3b is done |
-| **5** | Authoring skills | Phase 4 is done |
+| **4b** | `/qa-init` and `/qa-doctor` skills | Phase 3b is done (`/qa-init` installs the starter and the example feature) |
+| **5** | Authoring skills | Phase 4b is done |
 | **6** | Prove it end to end | Phase 5 is done |
 | **7** | Release preparation | Phase 6 is done |
 
@@ -34,15 +35,19 @@ Phases 0–3a are done (see the hub). Each phase ends with `npm test` green, a r
 - The example feature (spec §8.4): a draft record `docs/features/example.md`, its case file and `e2e/smoke/example.spec.ts`, linked to each other, so `qa-check all` passes on a fresh install.
 - Add `@playwright/test` and `typescript` as dev dependencies (check the current versions first), and a CI step that type-checks every TypeScript template.
 
-### Phase 4 — Manifest, doctor and `/qa-init`
-
-After Phase 4 the kit is usable: a `dev` → `main` PR makes it installable.
+### Phase 4a — Baseline, `commit-range`, doctor and templates — done
 
 - `qa-kit.json` template (spec §5.4), including the `sdlc` block (spec §5.4, §14.3).
 - `qa-doctor.mjs` (spec §14.1): OK / SKIPPED / MISSING / PLANNED, `--ci`, `config`, files installed but not declared, and as findings: the draft count, the baseline size, "example feature still present".
-- The baseline (spec §6.3): `qa-baseline.json` with `unmapped` and `unlinkedSpecs`, written by `/qa-init`; M4 (stale entry) and K3 (the baseline only shrinks), with fixtures.
-- `qa-check commit-range <base> <head>` (spec §7.1): K1, K2 and K4 over the combined change of a range; a trailer in any commit message in the range counts; merge commits skipped. Tests with real git repos, including a commit made with `--no-verify` that the range check then catches.
-- The CI workflow template: `qa-check all` and `commit-range` on every push and pull request. Base: the merge base with the target branch, or the previous tip for a push to the target branch itself.
+- The baseline (spec §6.3): M3 and L1 honour it; M4 (stale entry) and K3 (the baseline only shrinks), with fixtures.
+- `qa-check commit-range <base> <head>` (spec §7.1), with tests in real git repos, including a commit made with `--no-verify` that the range then catches.
+- The CI workflow template, with its range step tested in real git repos.
+
+### Phase 4b — `/qa-init` and `/qa-doctor`
+
+After Phase 4b the kit is usable: a `dev` → `main` PR makes it installable.
+
+- `/qa-init` writes the baseline (`unmapped` and `unlinkedSpecs`) from the repo as it is.
 - `skills/qa-init/SKILL.md`: preflight; questions with defaults (modules, paths, case prefix pattern, test accounts placeholder, the example feature); non-destructive, idempotent install; `package.json` script merge; optional `govkit.json` guardrail entry (spec §14.2); summary table.
 - `skills/qa-doctor/SKILL.md`.
 
