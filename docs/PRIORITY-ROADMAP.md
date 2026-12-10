@@ -10,11 +10,19 @@ Phases 0–3a are done (see the hub). Each phase ends with `npm test` green, a r
 
 | Phase | What | Starts when |
 |---|---|---|
+| **3c** | Core additions from the spec update of 2026-12-10: R6, C9, C10, `qa-check select`, the data index and I1, `reader` in the manifest | Now. Not gated |
 | **3b** | Playwright starter | **Gated:** the owner confirms that the sign-in and cleanup pattern has passed signed-in runs in a real repo |
 | **4** | Manifest, doctor and `/qa-init` | Phase 3b is done |
 | **5** | Authoring skills | Phase 4 is done |
 | **6** | Prove it end to end | Phase 5 is done |
 | **7** | Release preparation | Phase 6 is done |
+
+### Phase 3c — Core additions (spec update of 2026-12-10)
+
+- R6 (value tokens), C9 (tag rules), C10 (allowed roles and environments), with a passing and a failing fixture for each (spec §5.2, §5.3, §6.1, §6.2).
+- `qa-check select` with `--format ids|plan|grep` (spec §6.6).
+- The data index: `qa-check index` and `index --check` (I1), with the format of spec §9 and a test that every field is present.
+- The manifest key `modules.automation.reader` (was `runner`), and the planned modules `index`, `results`, `documents`, `testManager` (spec §5.4).
 
 ### Phase 3b — Playwright starter (gated)
 
@@ -30,23 +38,23 @@ Phases 0–3a are done (see the hub). Each phase ends with `npm test` green, a r
 
 After Phase 4 the kit is usable: a `dev` → `main` PR makes it installable.
 
-- `qa-kit.json` template (spec §5.4), including the `sdlc` block (spec §5.4, §10.3).
-- `qa-doctor.mjs` (spec §10.1): OK / SKIPPED / MISSING / PLANNED, `--ci`, `config`, files installed but not declared, and as findings: the draft count, the baseline size, "example feature still present".
+- `qa-kit.json` template (spec §5.4), including the `sdlc` block (spec §5.4, §14.3).
+- `qa-doctor.mjs` (spec §14.1): OK / SKIPPED / MISSING / PLANNED, `--ci`, `config`, files installed but not declared, and as findings: the draft count, the baseline size, "example feature still present".
 - The baseline (spec §6.3): `qa-baseline.json` with `unmapped` and `unlinkedSpecs`, written by `/qa-init`; M4 (stale entry) and K3 (the baseline only shrinks), with fixtures.
 - `qa-check commit-range <base> <head>` (spec §7.1): K1, K2 and K4 over the combined change of a range; a trailer in any commit message in the range counts; merge commits skipped. Tests with real git repos, including a commit made with `--no-verify` that the range check then catches.
 - The CI workflow template: `qa-check all` and `commit-range` on every push and pull request. Base: the merge base with the target branch, or the previous tip for a push to the target branch itself.
-- `skills/qa-init/SKILL.md`: preflight; questions with defaults (modules, paths, case prefix pattern, test accounts placeholder, the example feature); non-destructive, idempotent install; `package.json` script merge; optional `govkit.json` guardrail entry (spec §10.2); summary table.
+- `skills/qa-init/SKILL.md`: preflight; questions with defaults (modules, paths, case prefix pattern, test accounts placeholder, the example feature); non-destructive, idempotent install; `package.json` script merge; optional `govkit.json` guardrail entry (spec §14.2); summary table.
 - `skills/qa-doctor/SKILL.md`.
 
 ### Phase 5 — Authoring skills
 
-- `skills/qa-discover/SKILL.md`, `skills/qa-record/SKILL.md`, `skills/qa-plan/SKILL.md` (spec §9, §9.1). They wrap the scripts and follow the layer rule (spec §8.1).
+- `skills/qa-discover/SKILL.md`, `skills/qa-record/SKILL.md`, `skills/qa-plan/SKILL.md` (spec §13, §13.1). They wrap the scripts and follow the layer rule (spec §8.1).
 - `/qa-discover` proposes the feature list and waits for approval. Then it writes drafts only, with their code-map entries, and removes the newly mapped paths from the baseline.
 - `/qa-record` verifies a record against the code and makes it active, so the draft count falls.
 
 ### Phase 6 — Prove it end to end
 
-`examples/sample-app/`: a tiny app with two features and no records. Run the adoption path (spec §9.1) in a test script or a documented run, and record it in `docs/VERIFICATION.md`:
+`examples/sample-app/`: a tiny app with two features and no records. Run the adoption path (spec §13.1) in a test script or a documented run, and record it in `docs/VERIFICATION.md`:
 
 1. `/qa-init` → the baseline is written; `qa-check all` passes.
 2. `/qa-discover` → two draft records; their paths leave the baseline; the doctor reports 2 drafts.
@@ -57,7 +65,7 @@ After Phase 4 the kit is usable: a `dev` → `main` PR makes it installable.
 ### Phase 7 — Release preparation
 
 - A final README pass.
-- Draft GitHub issues: one per companion kit (spec §12; label `idea`; body: what it would check, why, the trigger, "ships nothing yet"), and one for the v0.2 reporting module. Create them only after the owner's OK.
+- Draft GitHub issues: one per companion kit (spec §16; label `idea`; body: what it would check, why, the trigger, "ships nothing yet"), and one for the v0.2 reporting module. Create them only after the owner's OK.
 - After the owner's OK, tag v0.1.0. Then enable the `versioning` guardrail in `govkit.json`.
 
 ## Definition of done for v0.1.0
@@ -72,14 +80,14 @@ After Phase 4 the kit is usable: a `dev` → `main` PR makes it installable.
 
 Each is its own PR in its own repo, with the owner's OK first.
 
-- **techsilon-oss/govkit — the `/sdlc` extension point** (spec §10.3). When a sibling kit's manifest (`qa-kit.json`) has an `sdlc` block, govkit's `/sdlc` runs its `plan` step while planning, its `beforePr` step before opening a PR, and its `sessionClose` step at session close. No QA Kit logic goes into govkit; it only reads the block. Bump govkit's version, and update its README and roadmap.
+- **techsilon-oss/govkit — the `/sdlc` extension point** (spec §14.3). When a sibling kit's manifest (`qa-kit.json`) has an `sdlc` block, govkit's `/sdlc` runs its `plan` step while planning, its `beforePr` step before opening a PR, and its `sessionClose` step at session close. No QA Kit logic goes into govkit; it only reads the block. Bump govkit's version, and update its README and roadmap.
 - **techsilon-oss/govkit — template fixes found while adopting govkit here.**
   - Provenance comments in govkit's templates and README stay as they are (owner decision, 2026-10-27). qa-kit keeps its comment-only exception in `sdlc-docs.mjs`.
   - Update the action versions in the `sdlc-docs.yml` template (`actions/checkout` and `actions/setup-node` are at v4; this repo's CI uses v7).
   - In the `sdlc-docs.yml` template, stop the comment step from failing a pull request from a fork: such a run gets a read-only token and cannot write the comment.
 - **techsilon-oss/govkit and techsilon-oss/release-gate-kit — the MIT license.** Add an MIT `LICENSE` (holder: Techsilon LLC). Change the license field from CC0-1.0 to MIT (`plugin.json` and `marketplace.json` in govkit; `package.json` in release-gate-kit). Update the README "License" section to say: "MIT from version <next>. Earlier releases were published under CC0-1.0 and stay CC0-1.0." Bump each repo's version as its own CHANGELOG or roadmap does.
 
-## Later (v0.2 and beyond, from spec §14)
+## Later (v0.2 and beyond, from spec §18)
 
 - v0.2.0: the reporting module (a CI workflow that saves the HTML report and publishes a JUnit summary; an optional Qase adapter; `/qa-review`).
 - Later: unit-layer links, quarantine with expiry dates, a smoke time budget, feature tags for targeted runs.

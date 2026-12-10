@@ -25,6 +25,15 @@ All notable changes to QA Kit. The format follows [Keep a Changelog](https://kee
 
 ### Spec changes (from the first draft of v0.1)
 
+- **Scope (§2):** where QA Kit works (any language; Node 22 and git as tools; a reader for each test tool), the chain and the owner of each link, the core and the modules with the version each ships in, and what QA Kit does not do.
+- **Relation to other kits (§3):** docs-kit; QA Kit and govkit's doc-sync share the map and never check the same file; outside services go through adapters.
+- **Vocabulary (§4):** "Adapter" now means the part that talks to an outside service. The repo's starter files are now "project files". New terms: reader, data index, view, value token, journey.
+- **Records (§5.2):** optional `journeys`; value tokens `{{value:<key>}}` and the values file; new check R6.
+- **Cases (§5.3):** allowed roles and environments (C10); tag rules that require a priority (C9).
+- **Manifest (§5.4):** `modules.automation.reader` replaces `runner`; modules `index`, `results`, `documents`, `testManager`; settings `allowed`, `tagRules`, `values`.
+- **New:** `qa-check select` (§6.6); readers for other test tools (§8.5); the data index module and I1 (§9); the results module (§10); the documents module (§11); test-manager adapters, Qase first, then Azure Test Plans (§12).
+- Sections 9–14 are now 13–18. Security scans are no longer a QA Kit companion (§16). Open question on shipping `qa-check.mjs` with `yaml` built in (§17). Roadmap updated (§18).
+
 - **Baseline:** `qa-baseline.json` holds two sorted lists, `unmapped` (code paths, for M3) and `unlinkedSpecs` (spec files, for L1). K3 blocks growth of either list. M4 reports stale entries in either list. (§6.3, §7)
 - **L1:** a linked file is every file that matches `specGlob`, is not under `unlinkedDirs`, and is not in `unlinkedSpecs`. New spec files must be linked from their first commit. (§8.2)
 - **M2:** skips draft and retired records. (§6.3)
@@ -34,14 +43,14 @@ All notable changes to QA Kit. The format follows [Keep a Changelog](https://kee
 - **Case type:** `api` means a call run by hand. An API test run by a tool is `automated`, with `automated_by` naming the test file. (§4)
 - **Coverage:** the column "Automated: unit" is renamed "Automated: unit/API". "P0 cases not automated" also lists P0 cases of type `api`. (§6.4)
 - **R4:** headings are compared after trimming, with straight and curly apostrophes treated as equal. (§5.2)
-- **Node:** the minimum is Node 22 (was 20, which reached end of life in April 2026). (§13)
+- **Node:** the minimum is Node 22 (was 20, which reached end of life in April 2026). (§17)
 - **Clarified while building the checks:** a record that does not parse fails R1; a case file that does not parse fails C7; a missing or invalid code map fails M1. C5 skips retired cases. M2 means "no mapping that names the record matches a tracked file". M3 counts a mapping to a record of any status. Glob rules spelled out (`?` is literal); `mustMap` and `mustMapExceptions` are globs; QA Kit reads only map entries inside `featuresDir`. Coverage skips retired cases and marks retired records and case files with no record. (§6.1–§6.4)
 - **C8 (new):** a case file has no matching record. (§6.2)
 - **`automated_by` for `api` cases:** still required. It says how to run the check by hand: the script, the request file, or a short description. (§5.3)
 - **Test files:** one setting, `testFilePatterns` (default `*.test.*`, `*.spec.*`, matched against the file name), shared by M3 and K1. M3 now skips test files. (§5.4, §6.3, §7)
-- **Baseline meaning:** `unmapped` holds code with no record at all. A path leaves it as soon as it maps to a record of any status, so `/qa-discover` shrinks it when it writes drafts. Verification is tracked by the draft count: `/qa-record` makes a draft active and the draft count falls. (§6.3, §9, §9.1)
+- **Baseline meaning:** `unmapped` holds code with no record at all. A path leaves it as soon as it maps to a record of any status, so `/qa-discover` shrinks it when it writes drafts. Verification is tracked by the draft count: `/qa-record` makes a draft active and the draft count falls. (§6.3, §13, §13.1)
 - **Clarified while building commit-time coupling:** trailer syntax (the dash may be —, – or -; comment lines and a scissors line are not part of the message); records and case files are not code for K1; K1 reads the staged code map and only feature docs inside `featuresDir`; when K2 counts a case as linked, what triggers it, and that every linked spec must be staged; K4 blocks on a staged case file that does not parse; known limit with `git commit --amend`. (§7)
-- **CI mode for commit coupling (planned for Phase 4):** `qa-check commit-range <base> <head>` runs K1, K2 and K4 over the combined change of a range, so commits that skipped the hook (web editor, no hooks installed, `--no-verify`) are still checked. A trailer in any commit message in the range counts; merge commits are skipped. The CI workflow template runs it on every push and pull request. Conformance now includes it. (§7.1, §11)
+- **CI mode for commit coupling (planned for Phase 4):** `qa-check commit-range <base> <head>` runs K1, K2 and K4 over the combined change of a range, so commits that skipped the hook (web editor, no hooks installed, `--no-verify`) are still checked. A trailer in any commit message in the range counts; merge commits are skipped. The CI workflow template runs it on every push and pull request. Conformance now includes it. (§7.1, §15)
 - **Clarified while building the link checks:** L3 also fails for a retired case; L4 applies to automated cases (L3 covers the rest); L5 and L6 skip retired cases; how the checker reads spec files (tracked files, comments and strings skipped, title quoting, the ID separators), with its known limit. (§8.2)
-- **The example feature (planned for Phase 3b and 4):** `/qa-init` asks whether to install an example draft record, its case file and a linked spec (default yes), so `qa-check all` passes on a fresh install and the whole chain is shown. The doctor reports "example feature still present" as a finding until it is removed. (§8.4, §9, §10.1)
+- **The example feature (planned for Phase 3b and 4):** `/qa-init` asks whether to install an example draft record, its case file and a linked spec (default yes), so `qa-check all` passes on a fresh install and the whole chain is shown. The doctor reports "example feature still present" as a finding until it is removed. (§8.4, §13, §14.1)
 - **Type-checked templates (planned for Phase 3b):** this repo adds `@playwright/test` and `typescript` as dev dependencies, and CI type-checks every TypeScript template. (§8.4)

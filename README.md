@@ -2,7 +2,7 @@
 
 > **Pre-release. Not ready to install.** The checks are built. `/qa-init` and the other skills ship in a later phase of v0.1. [CHANGELOG.md](CHANGELOG.md) lists what is built.
 
-QA Kit keeps a record of what each feature does and how each behaviour is tested, and fails a check when the code, the record and the tests disagree.
+QA Kit keeps what your product should do, how it is tested, and whether the tests pass, linked and checked in your repository. A check fails when the code, the record and the tests disagree. It is not a test runner: your test tools run the tests.
 
 ## What you get
 
@@ -19,6 +19,26 @@ code → feature record → test case → automated test → result
 ```
 
 Each link is checked by a script, so no link depends on a person or an agent remembering it.
+
+## Where it works
+
+- **Any language, any repository.** Records and cases are Markdown and YAML. The checks read paths and text, not your code. A Java, .NET, Python or JavaScript repository uses them in the same way.
+- **It needs Node 22 and git** on your machine and in CI, as a tool, like a linter. Your product does not need Node.
+- **Links to automated tests need a reader for your test tool.** One rule works in every tool: the test's name starts with the case ID, for example `SIGN-01 A visitor signs in`. v0.1 reads Playwright tests. Readers for Vitest, Jest, JUnit, xUnit and NUnit are planned ([spec §8.5](docs/SPEC.md#85-readers-for-other-test-tools)).
+- **Results go out as JUnit XML**, which most test managers import. QA Kit will ship a Qase adapter for a full link, and then an Azure Test Plans adapter ([spec §12](docs/SPEC.md#12-test-manager-adapters-v02-and-later)).
+
+## What it does not do
+
+| QA Kit does not… | Who does it |
+|---|---|
+| Run tests | Your test tool |
+| Keep result history or dashboards | Your test manager or your CI |
+| Track the work of testers, or bugs | Your work tracker or your own app |
+| Give a viewer or a search for the records | Your own app, built on the data index ([spec §9](docs/SPEC.md#9-data-index-module-v01)) |
+| Set up test environments or test data | Your project |
+| Write your feature content | You. The skills draft it, and a person verifies it |
+
+The full list, and the core and modules with the version each ships in: [spec §2](docs/SPEC.md#2-scope).
 
 ## Quick start
 
