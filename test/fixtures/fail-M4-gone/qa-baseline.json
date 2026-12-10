@@ -1,0 +1,4 @@
+{
+  "unmapped": ["src/search/index.ts"],
+  "unlinkedSpecs": ["e2e/smoke/gone.spec.ts"]
+}

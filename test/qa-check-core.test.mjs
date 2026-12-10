@@ -7,18 +7,18 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { git, runNode } from './helpers.mjs';
+import { git, removeTemp, runNode } from './helpers.mjs';
 
 const QA_CHECK = fileURLToPath(new URL('../skills/qa-init/templates/scripts/qa-check.mjs', import.meta.url));
 const FIXTURES = fileURLToPath(new URL('./fixtures/', import.meta.url));
 
 function fixture(t, name) {
   const root = mkdtempSync(join(tmpdir(), `qa-kit-${name}-`));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  t.after(() => removeTemp(root));
   cpSync(join(FIXTURES, 'pass'), root, { recursive: true });
   if (name !== 'pass') cpSync(join(FIXTURES, name), root, { recursive: true });
   git(root, 'init', '-q');
@@ -57,6 +57,7 @@ const PASSING = [
   ['pass-M3-test-file', 'map', 'a test file needs no record'],
   ['pass-L-automation-off', 'all', 'with the automation module off, links are not checked'],
   ['pass-settings', 'all', 'value tokens, tag rules and allowed values that hold; a token in a code block is not checked'],
+  ['pass-baseline', 'all', 'existing unmapped code and an existing spec with unlinked tests, both in the baseline'],
 ];
 
 for (const [name, command, why] of PASSING) {
@@ -92,6 +93,10 @@ const FAILING = [
   ['fail-M2', 'map', 'M2', /search\.md: The record maps from no code\. No mapping names it/],
   ['fail-M2-no-code', 'map', 'M2', /Its mappings match no tracked file/],
   ['fail-M3', 'map', 'M3', /src\/search\/index\.ts: The file matches mustMap but maps to no record/],
+  ['fail-M4-mapped', 'map', 'M4', /^qa-baseline\.json: src\/sign-in\/index\.ts is in "unmapped" but now maps to a record\. Remove it from the baseline\./],
+  ['fail-M4-gone', 'map', 'M4', /^qa-baseline\.json: (src\/search\/index\.ts is in "unmapped"|e2e\/smoke\/gone\.spec\.ts is in "unlinkedSpecs") but no longer exists/],
+  ['fail-M4-linked', 'map', 'M4', /^qa-baseline\.json: e2e\/smoke\/sign-in\.spec\.ts is in "unlinkedSpecs" but every test in it now names a case/],
+  ['fail-M4-json', 'map', 'M4', /^qa-baseline\.json: The baseline is not valid JSON/],
   ['fail-L1', 'links', 'L1', /^e2e\/smoke\/sign-in\.spec\.ts:25: The test "signs out" names no case ID at the start of its title/],
   ['fail-L2', 'links', 'L2', /The test names SIGN-09, which is in no case file/],
   ['fail-L3', 'links', 'L3', /proves SIGN-03, but the case has type manual in docs\/features\/sign-in\.cases\.yaml/],
@@ -128,10 +133,36 @@ test('fail-C10 reports the role and the environment', (t) => {
   assert.equal(r.problems.length, 2, r.output);
 });
 
-test('every check ID R1–R6, C1–C10, M1–M3, L1–L6, I1 has a failing fixture', () => {
+test('every check ID R1–R6, C1–C10, M1–M4, L1–L6, I1 has a failing fixture', () => {
   const covered = new Set(FAILING.map(([, , id]) => id));
-  const ids = [1, 2, 3, 4, 5, 6].map((n) => `R${n}`).concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `C${n}`), ['M1', 'M2', 'M3'], [1, 2, 3, 4, 5, 6].map((n) => `L${n}`), ['I1']);
+  const ids = [1, 2, 3, 4, 5, 6].map((n) => `R${n}`).concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `C${n}`), ['M1', 'M2', 'M3', 'M4'], [1, 2, 3, 4, 5, 6].map((n) => `L${n}`), ['I1']);
   for (const id of ids) assert.ok(covered.has(id), `${id} has no failing fixture`);
+});
+
+// ── The baseline ─────────────────────────────────────────────────────────────
+
+test('without the baseline, the same repo fails M3 and L1', (t) => {
+  const root = fixture(t, 'pass-baseline');
+  git(root, 'rm', '-q', '-f', 'qa-baseline.json');
+  const r = qaCheck(root, 'all');
+  assert.equal(r.code, 1, r.output);
+  assert.deepEqual(r.problems.map((p) => p.id).sort(), ['L1', 'M3']);
+  assert.match(r.output, /M3 {2}src\/search\/index\.ts/);
+  assert.match(r.output, /L1 {2}e2e\/smoke\/old\.spec\.ts:3/);
+});
+
+test('a baseline lists only unlinked tests: other link checks still apply to its spec files', (t) => {
+  const root = fixture(t, 'pass-baseline');
+  writeFileSync(join(root, 'e2e/smoke/old.spec.ts'), "test('SIGN-09 names a case that does not exist', async () => {});\ntest('proves no case yet', async () => {});\n");
+  git(root, 'add', '-A');
+  const r = qaCheck(root, 'links');
+  assert.deepEqual(r.problems.map((p) => p.id), ['L2'], r.output);
+});
+
+test('coverage counts the baseline', (t) => {
+  const r = qaCheck(fixture(t, 'pass-baseline'), 'coverage');
+  assert.equal(r.code, 0, r.output);
+  assert.match(r.stdout, /Baseline: 2 paths\./);
 });
 
 // ── Settings that switch checks on ───────────────────────────────────────────

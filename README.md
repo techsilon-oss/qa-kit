@@ -53,22 +53,22 @@ Every check also runs without Claude Code, in a terminal, a git hook or CI: `nod
 
 ## What it does on your machine
 
-These rows describe `qa-check`, the part that is built.
+These rows describe `qa-check` and `qa-doctor`, the parts that are built.
 
 | | |
 |---|---|
-| **Reads** | The files git tracks (`git ls-files`), `qa-kit.json`, the code → record map (`scripts/source-doc-map.json` by default), and `qa-baseline.json` if it exists. `commit-msg` also reads the staged files and the commit message |
-| **Writes** | Only `qa-check index`, which writes the data index (`qa-index.json` by default). `coverage` and `select` print to the terminal |
+| **Reads** | The files git tracks (`git ls-files`), `qa-kit.json`, the code → record map (`scripts/source-doc-map.json` by default), and `qa-baseline.json` if it exists. `commit-msg` also reads the staged files and the commit message; `commit-range` reads the commits of the range. `qa-doctor` also reads `package.json`, the `commit-msg` hook and the CI files |
+| **Writes** | Only `qa-check index`, which writes the data index (`qa-index.json` by default). `coverage`, `select` and `qa-doctor` print to the terminal |
 | **Runs** | `git` |
 | **Network** | None. Installing the plugin downloads QA Kit from GitHub |
 | **Never** | Commits, pushes, or changes a file |
-| **Depends on** | Node 22 or later, git, and one package, `yaml`, as a dev dependency of the repo |
+| **Depends on** | Node 22 or later, git, and one package, `yaml`, as a dev dependency of the repo. `qa-doctor` needs no package |
 
-**Pin a release.** No release is tagged yet. Until one is, pin by commit: copy `skills/qa-init/templates/scripts/qa-check.mjs` from the commit you choose into `scripts/qa-check.mjs` in your repo. Fix bugs here, never in the copy.
+**Pin a release.** No release is tagged yet. Until one is, pin by commit: copy `qa-check.mjs` and `qa-doctor.mjs` from `skills/qa-init/templates/scripts/` at the commit you choose into `scripts/` in your repo. Fix bugs here, never in the copy.
 
 ## Uninstall
 
-1. Delete `scripts/qa-check.mjs` and `qa-kit.json`.
+1. Delete `scripts/qa-check.mjs`, `scripts/qa-doctor.mjs`, `qa-kit.json`, `qa-baseline.json` and `.github/workflows/qa-kit.yml`.
 2. Remove the `qa-check commit-msg` line from your `commit-msg` hook, if you added it.
 3. If you installed the plugin, run `claude plugin uninstall qa-kit@qa-kit-marketplace`.
 
@@ -80,15 +80,18 @@ Your feature records and case files stay where they are.
 |---|---|---|
 | `qa-check records` | Feature records (R1–R6) | [§6.1](docs/SPEC.md) |
 | `qa-check cases` | Case files (C1–C10) | [§6.2](docs/SPEC.md) |
-| `qa-check map` | The code → record map (M1–M3) | [§6.3](docs/SPEC.md) |
+| `qa-check map` | The code → record map and the baseline (M1–M4) | [§6.3](docs/SPEC.md) |
 | `qa-check links` | Browser tests ↔ cases (L1–L6), when the automation module is on | [§8.2](docs/SPEC.md) |
 | `qa-check coverage` | Prints the coverage table. Never fails | [§6.4](docs/SPEC.md) |
 | `qa-check all` | `records`, `cases`, `map`, and `links` and `index --check` when their module is on | [§6.5](docs/SPEC.md) |
 | `qa-check select` | Picks cases by feature, priority, type, role or tag. Prints IDs, a test plan, or a filter pattern for your test tool. Never fails, except on a bad option | [§6.6](docs/SPEC.md) |
 | `qa-check index` | Writes the data index. With `--check`, fails (I1) when the index is not current | [§9](docs/SPEC.md) |
-| `qa-check commit-msg <file>` | Commit-time coupling (K1, K2, K4), from the repo's `commit-msg` hook | [§7](docs/SPEC.md) |
+| `qa-check commit-msg <file>` | Commit-time coupling (K1–K4), from the repo's `commit-msg` hook | [§7](docs/SPEC.md) |
+| `qa-check commit-range <base> <head>` | K1, K2 and K4 over a range of commits, in CI. Catches a commit that skipped the hook | [§7.1](docs/SPEC.md) |
 
 Run each one as `node scripts/qa-check.mjs <command>`. Exit 0 when every check passes, 1 on any problem.
+
+`node scripts/qa-doctor.mjs` compares what `qa-kit.json` declares with what is on disk: OK, SKIPPED, MISSING or PLANNED for each module, plus the draft count and the baseline size. With `--ci` it fails when anything is MISSING; `config` prints the manifest as tables ([§14](docs/SPEC.md)).
 
 **The limit.** The link checks keep every test linked to a case, and every automated case linked to a test that exists. They cannot prove that a passing test checks the right thing. The commit-time check on linked cases, and code review, cover that.
 

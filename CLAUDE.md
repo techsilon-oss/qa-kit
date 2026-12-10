@@ -2,7 +2,7 @@
 
 QA Kit is a public, open-source Claude Code plugin. These rules are durable; status lives in [`docs/PROJECT-HUB.md`](docs/PROJECT-HUB.md), and the plan in [`docs/PRIORITY-ROADMAP.md`](docs/PRIORITY-ROADMAP.md).
 
-Last checked: 2026-10-27
+Last checked: 2026-12-10
 
 - **The spec is the source of truth.** [`docs/SPEC.md`](docs/SPEC.md) defines every format, check ID and behaviour. If code and spec disagree, stop and ask. Record every spec change in `CHANGELOG.md` under "Unreleased".
 - **Name nothing private.** The repo names only itself and the other techsilon-oss repositories (see the [map](https://github.com/techsilon-oss/.github#how-techsilon-oss-is-organised)). Never write the name, URL, issue number or path of any other repo, product, company or client: not in files, examples, tests, commit messages, PR text, branch names or issues. Examples use neutral features (sign-in, refunds, search). `check-private-terms` enforces this; see the README section "Maintaining the private-terms guard".

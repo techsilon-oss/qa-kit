@@ -1,0 +1,4 @@
+{
+  "unmapped": [],
+  "unlinkedSpecs": ["e2e/smoke/sign-in.spec.ts"]
+}

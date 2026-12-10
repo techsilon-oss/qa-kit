@@ -8,8 +8,8 @@ Last checked: 2026-12-10
 
 - **Stage:** pre-release. v0.1 is being built in phases on `dev`. Nothing is on `main` yet, and nothing is tagged. The README says "Pre-release. Not ready to install."
 - **Health:** run `npm test` for the test results, and see the latest CI run with `gh run list --branch dev --limit 1`. `claude plugin validate . --strict` checks the plugin manifests.
-- **Done:** Phases 0–3a and 3c. The spec ([`SPEC.md`](SPEC.md)), the private-terms guard and CI; `qa-check` with `records`, `cases`, `map`, `links`, `coverage`, `all`, `select`, `index` and `commit-msg`; the installed `docs/features/README.md`. [`CHANGELOG.md`](../CHANGELOG.md) lists every addition and every spec change.
-- **Now:** waiting on the Phase 3b gate (see [`PRIORITY-ROADMAP.md`](PRIORITY-ROADMAP.md)).
+- **Done:** Phases 0–3a, 3c and 4a. The spec ([`SPEC.md`](SPEC.md)), the private-terms guard and CI; `qa-check` with `records`, `cases`, `map` (with the baseline), `links`, `coverage`, `all`, `select`, `index`, `commit-msg` and `commit-range`; `qa-doctor`; the templates `docs/features/README.md`, `qa-kit.json` and the CI workflow. [`CHANGELOG.md`](../CHANGELOG.md) lists every addition and every spec change.
+- **Now:** waiting on the Phase 3b gate (see [`PRIORITY-ROADMAP.md`](PRIORITY-ROADMAP.md)). Phase 4b (`/qa-init`, `/qa-doctor`) follows 3b.
 
 ## Key Decisions Log
 
@@ -22,7 +22,7 @@ Last checked: 2026-12-10
 2026-10-27 · `.private-terms` (git-ignored, master copy) and the `PRIVATE_TERMS` secret (for CI). Whole-word, case-insensitive. CI fails when the secret is missing. · The repo is public; a guard that turns itself off when its list is missing checks nothing. Whole-word, so a short term does not match inside other words. · Active
 
 ### DEC-003: The baseline has two lists and means "no record at all"
-2026-10-27 · `qa-baseline.json` holds `unmapped` (for M3) and `unlinkedSpecs` (for L1). A path leaves `unmapped` as soon as it maps to any record, a draft included. Verification is tracked by the draft count. · Adoption must not fail on day one, and no new spec file may escape L1. · Active; built in Phase 4
+2026-10-27 · `qa-baseline.json` holds `unmapped` (for M3) and `unlinkedSpecs` (for L1). A path leaves `unmapped` as soon as it maps to any record, a draft included. Verification is tracked by the draft count. · Adoption must not fail on day one, and no new spec file may escape L1. · Active; built in Phase 4a (`/qa-init` writes it in 4b)
 
 ### DEC-004: K1 blocks per record; a case file gets a reminder
 2026-10-27 · K1 blocks when a mapped record is not staged (one `Docs-Reviewed` trailer per record). An unstaged case file prints a note. K2 still guards tests. · Blocking on every case file would push people to trailers by habit. · Active
@@ -40,7 +40,7 @@ Last checked: 2026-12-10
 2026-10-27 · Added to the spec and built. · Closes the reverse of R5. · Active
 
 ### DEC-009: CI mode for commit coupling
-2026-10-27 · `qa-check commit-range <base> <head>` runs K1, K2 and K4 in CI. · The hook does not run for web-editor commits, machines without hooks, or `--no-verify`. · Active; built in Phase 4
+2026-10-27 · `qa-check commit-range <base> <head>` runs K1, K2 and K4 in CI. · The hook does not run for web-editor commits, machines without hooks, or `--no-verify`. · Active; built in Phase 4a
 
 ### DEC-010: The starter ships an example feature, and templates are type-checked
 2026-10-27 · `/qa-init` offers an example draft record, case file and linked spec (default yes); the doctor reports it until removed. This repo type-checks the TypeScript templates in CI. · A linked example test needs a case that exists; a template that does not compile must not ship. · Active; built in Phases 3b and 4
@@ -49,7 +49,7 @@ Last checked: 2026-12-10
 2026-10-27 · Node 22 or later; CI on Node 22 and 24. · Node 20 reached end of life in April 2026. · Active
 
 ### DEC-012: Branch flow dev → main; status in govkit's trackers
-2026-10-27 · `dev` is the working branch, created at the tip of the first feature branch. The first PR (#1) was closed, because its commits were already on `dev`. A `dev` → `main` PR follows Phase 4. Status lives here and in the roadmap; the README links to it. · Matches govkit's flow; one source of truth for status. · Active
+2026-10-27 · `dev` is the working branch, created at the tip of the first feature branch. The first PR (#1) was closed, because its commits were already on `dev`. A `dev` → `main` PR follows Phase 4b. Status lives here and in the roadmap; the README links to it. · Matches govkit's flow; one source of truth for status. · Active
 
 ### DEC-013: Guardrails skipped until they apply
 2026-10-27 · `supabase-account` is skipped (this repo uses no Supabase). `versioning` is skipped until v0.1.0 (pre-release). Both reasons are recorded in `govkit.json`. · A skipped guardrail is a recorded decision, not a gap. · Active
@@ -66,6 +66,7 @@ Last checked: 2026-12-10
 - **Shipped:** the spec update (PR #4): scope, core and modules, data index, results, documents and test-manager adapters. Phase 3c: R6, C9, C10, `select`, `index` and I1.
 - **State:** tests and CI green on the Phase 3c branch.
 - **Next:** Phase 3b is still gated on the owner, and Phase 4 starts after it. Ask the owner whether Phase 4's parts that do not need the starter (manifest, doctor, `commit-range`) may start first.
+- **Then:** the owner OK'd it. Phase 4a shipped on its own branch, stacked on the Phase 3c branch: the baseline (M3 and L1 honour it, M4, K3), `commit-range`, `qa-doctor`, and the `qa-kit.json` and CI workflow templates. Open for the owner: whether `commit-range` should also run K3 (the spec says K1, K2, K4), and the §17 question of shipping `qa-check.mjs` with `yaml` built in, which `/qa-init` (Phase 4b) depends on.
 
 ### Session 1 — 2026-10-27 — Phases 0–3a, govkit adoption
 - **Shipped:** Phases 0–3a, on `dev` (see Current Status). Spec decisions DEC-001 to DEC-011. Fixed: `qa-check` now reads JSON files saved with a byte order mark.
