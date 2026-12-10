@@ -1,0 +1,33 @@
+CHANGELOG.md
+  s_ea61bafd530159::t_4c10e12b1e29af 37,53-54
+README.md
+  s_ea61bafd530159::t_20f50550a8a2f3 90
+docs/PROJECT-HUB.md
+  s_ea61bafd530159::t_3cbffff8fd32b9 57-59,72
+docs/SPEC.md
+  s_ea61bafd530159::t_85c3d433f650bf 424,426,439,714
+skills/qa-init/templates/.github/workflows/qa-kit.yml
+  s_ea61bafd530159::t_6f9ae26a5c071d 6,43
+skills/qa-init/templates/scripts/qa-check.mjs
+  s_ea61bafd530159::t_a520cfc0b4bd0d 20,1061,1295,1372,1391
+test/qa-check-commit.test.mjs
+  s_ea61bafd530159::t_17706aa6e6baf4 2,411-431
+test/templates.test.mjs
+  s_ea61bafd530159::t_5d23421e87e2d8 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bc281728902534138a588da9ba919476641a69a2",
+  "prompts": {},
+  "sessions": {
+    "s_ea61bafd530159": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c5c86d34-9541-423a-9811-4d9ea0436e93",
+        "model": "unknown"
+      },
+      "human_author": "Sujit Gangadharan <45203324+jisujit@users.noreply.github.com>"
+    }
+  }
+}
