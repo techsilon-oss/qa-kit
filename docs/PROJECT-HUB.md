@@ -6,7 +6,7 @@ Last checked: 2026-12-10
 
 ## Current Status
 
-- **Stage:** pre-release. v0.1 is being built in phases on `dev`. Nothing is on `main` yet, and nothing is tagged. The README says "Pre-release. Not ready to install."
+- **Stage:** pre-release. v0.1 is being built in phases on `dev`. The first release, `0.1.0-pre.1`, goes to `main` with the next `dev` → `main` PR. Nothing is tagged.
 - **Health:** run `npm test` for the test results, and see the latest CI run with `gh run list --branch dev --limit 1`. `claude plugin validate .` checks the plugin manifests; CI runs it.
 - **Done:** Phases 0–4a. The spec ([`SPEC.md`](SPEC.md)), the private-terms guard and CI; `qa-check` with `records`, `cases`, `map` (with the baseline), `links`, `coverage`, `all`, `select`, `index`, `commit-msg` and `commit-range`; `qa-doctor`; the templates `docs/features/README.md`, `qa-kit.json`, the CI workflow, and the Playwright starter with the example feature. [`CHANGELOG.md`](../CHANGELOG.md) lists every addition and every spec change.
 - **Now:** Phase 4b is built: `yaml` in `qa-check.mjs`, the doctor without npm, `/qa-init`, `/qa-doctor` and `qa-check baseline`. Next: the `dev` → `main` PR. The icon is deferred (see [`PRIORITY-ROADMAP.md`](PRIORITY-ROADMAP.md)).
@@ -53,6 +53,9 @@ Last checked: 2026-12-10
 
 ### DEC-013: Guardrails skipped until they apply
 2026-10-27 · `supabase-account` is skipped (this repo uses no Supabase). `versioning` is skipped until v0.1.0 (pre-release). Both reasons are recorded in `govkit.json`. · A skipped guardrail is a recorded decision, not a gap. · Active
+
+### DEC-021: Every merge to `main` changes the version; `0.1.0-pre.N` until 0.1.0
+2026-12-10 · The first release on `main` is `0.1.0-pre.1`. Each later merge to `main` is the next `0.1.0-pre.N`, until Phase 5 ships and the version is `0.1.0`; after that, semver. `plugin.json`, `package.json` and a `CHANGELOG.md` heading agree, and a test checks it. The marketplace entry sets no version. · Claude Code updates an installed plugin only when its version string changes, so a fixed `0.1.0` would leave users on their first copy. Spec §2 puts the authoring skills in v0.1, so the release without them is a pre-release. Claude Code does not check the string against semver. · Active
 
 ### DEC-020: `CLAUDE.md` stays at the root; CI runs `plugin validate` without `--strict`
 2026-12-10 · `claude plugin validate .` warns that `CLAUDE.md` at the plugin root is not loaded as project context. The file stays: it is for working on qa-kit, not for users of the plugin, which is what the warning confirms. CI runs `plugin validate` on the plugin and the marketplace manifests, with Claude Code pinned at 2.1.312, as govkit and docs-kit do. · govkit and docs-kit have the same layout and the same warning, and govkit's doctor expects `CLAUDE.md` at the root. Moving the plugin into a subfolder to silence one warning would make qa-kit unlike its siblings. · Active

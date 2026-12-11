@@ -1,7 +1,7 @@
 {
   "name": "qa-kit",
   "description": "Feature records, test cases and the checks that keep them in step with the code: code -> feature record -> test case -> automated test.",
-  "version": "0.1.0",
+  "version": "0.1.0-pre.1",
   "author": {
     "name": "Techsilon LLC"
   },

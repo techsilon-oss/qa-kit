@@ -4,6 +4,10 @@ All notable changes to QA Kit. The format follows [Keep a Changelog](https://kee
 
 ## Unreleased
 
+## 0.1.0-pre.1 — 2026-12-10
+
+The first release on `main`: the checks, `/qa-init` and `/qa-doctor`. The authoring skills come in Phase 5; 0.1.0 is the release that has them. Until then each merge to `main` is the next `0.1.0-pre.N`.
+
 ### Added
 
 - `docs/SPEC.md`: the QA Kit specification v0.1. It is the only source of truth for the spec.

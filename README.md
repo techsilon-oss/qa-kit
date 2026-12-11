@@ -1,6 +1,6 @@
 # QA Kit
 
-> **Pre-release. Not ready to install.** The checks, `/qa-init` and `/qa-doctor` are built on the `dev` branch; installing the plugin takes `main`, which has none of them yet. The authoring skills ship in a later phase of v0.1. [CHANGELOG.md](CHANGELOG.md) lists what is built.
+> **Pre-release (0.1.0-pre.N).** The checks, `/qa-init` and `/qa-doctor` work. The authoring skills come in a later phase of v0.1, and a file format may still change before 0.1.0. [CHANGELOG.md](CHANGELOG.md) lists what is in each release.
 
 QA Kit keeps what your product should do, how it is tested, and whether the tests pass, linked and checked in your repository. A check fails when the code, the record and the tests disagree. It is not a test runner: your test tools run the tests.
 
@@ -42,12 +42,14 @@ The full list, and the core and modules with the version each ships in: [spec §
 
 ## Quick start
 
-None yet: QA Kit is not ready to install. Once it is on `main`, you install the plugin (Claude Code 2.1.275 or later):
+Install the plugin (Claude Code 2.1.275 or later):
 
 ```bash
 claude plugin marketplace add techsilon-oss/qa-kit
 claude plugin install qa-kit@qa-kit-marketplace
 ```
+
+To get a new release, run `claude plugin update qa-kit@qa-kit-marketplace`, or turn on auto-update for the marketplace in `/plugin`. Then run `/qa-doctor` in each repo to see whether its copies of the scripts are older than the plugin's.
 
 Then, at the root of a repo:
 
@@ -127,6 +129,8 @@ These kits work alone. Each one solves one problem. [govkit](https://github.com/
 npm install   # also points git at .githooks/
 npm test      # private-terms check, then the node:test suite
 ```
+
+Every merge to `main` changes the version in `.claude-plugin/plugin.json` and `package.json`, and adds its heading to `CHANGELOG.md`: Claude Code updates an installed plugin only when that version changes. Before 0.1.0 the versions are `0.1.0-pre.1`, `0.1.0-pre.2`, and so on. `npm test` checks that the three agree.
 
 Before you change a manifest in `.claude-plugin/`, run `claude plugin validate .` (CI runs it too). It warns that `CLAUDE.md` at the plugin root is not loaded as context: that file is for working on qa-kit, not for users of the plugin.
 
