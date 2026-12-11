@@ -341,9 +341,9 @@ The map may also name docs that are not feature records (it is shared with govki
 | M3 | A tracked file (`git ls-files`) that matches `mustMap` maps to no record of any status (unless it is a test file, is in `mustMapExceptions`, or is in the baseline's `unmapped` list) |
 | M4 | A baseline entry is stale: a path in `unmapped` now maps to a record or no longer exists, or a file in `unlinkedSpecs` now has only linked tests or no longer exists. Remove it from the baseline. Also fails when the baseline file is not valid JSON, or its lists are not lists of paths |
 
-If the map file does not exist, `/qa-init` creates it with an example mapping that gates nothing until edited, and the doctor says so. If it is still missing, or is not valid JSON with a `mappings` list, `qa-check map` fails with M1.
+If the map file does not exist, `/qa-init` creates it empty: `{ "mappings": [] }`. If it is still missing, or is not valid JSON with a `mappings` list, `qa-check map` fails with M1.
 
-**The baseline (existing code and existing tests).** On an existing repo, M3 and L1 would fail on the first day, and a check that always fails gets turned off. So `/qa-init` writes the baseline file (default `qa-baseline.json`) with two sorted lists:
+**The baseline (existing code and existing tests).** On an existing repo, M3 and L1 would fail on the first day, and a check that always fails gets turned off. So `/qa-init` writes the baseline file (default `qa-baseline.json`) with `qa-check baseline --write` (§6.7). It has two sorted lists:
 
 ```json
 { "unmapped": ["src/legacy/report.ts"], "unlinkedSpecs": ["e2e/old-checkout.spec.ts"] }
@@ -393,6 +393,16 @@ qa-check select [--feature <id>] [--priority P0,P1] [--type manual,api,automated
 - `--format plan`: a Markdown test plan. One table for each feature, with the ID, title, priority, type and environment of each case, and empty **Result** and **Notes** columns for a person to complete.
 - `--format grep`: a regular expression that matches the names of the tests of the selected automated cases, for the test tool's filter, for example `npx playwright test --grep "<pattern>"`.
 - It writes to the terminal only. It fails only on a bad option.
+
+### 6.7 The baseline from the repo — `qa-check baseline`
+
+```
+qa-check baseline [--write]
+```
+
+- Prints, as JSON, the baseline (§6.3) that the repo needs now: every path M3 would report, and, when the automation module is on, every linked spec file with a test that names no case (L1). It ignores the baseline on disk. Both lists are sorted.
+- `--write` creates the baseline file. If the file exists, it writes nothing and fails: the baseline only shrinks (K3), so it is written once, by `/qa-init`.
+- It needs the code map; without one, it fails with the message of M1.
 
 ## 7. Commit-time coupling — `qa-check commit-msg <file>`
 
@@ -625,7 +635,7 @@ Every skill is a thin wrapper over the scripts. The work must also run in a plai
 
 | Skill | Does |
 |---|---|
-| `/qa-init` | Installs the kit into the current repo. Non-destructive: creates missing files, merges `package.json` scripts, never overwrites. Idempotent. Asks which modules to enable; a skipped module needs a reason. With the automation module on, asks whether to install the example feature (§8.4, default yes). Prints a created / merged / skipped summary. Never commits, installs packages or deploys |
+| `/qa-init` | Installs the kit into the current repo. Non-destructive: creates missing files, merges `package.json` scripts, never overwrites. Idempotent. Asks which modules to enable; a skipped module needs a reason. With the automation module on, asks whether to install the example feature (§8.4, default yes). Prints a created / merged / skipped summary. Never commits, installs packages, changes git config or deploys. See §13.2 |
 | `/qa-discover` | Maps an existing repo's features. Reads the code (routes, pages, API handlers, jobs, database objects), proposes a feature list, and **waits for approval**. Then drafts, for each approved feature: a record (`status: draft`), a case file with case outlines, and its code-map entries. Removes the newly mapped paths from the baseline's `unmapped` list. Never sets `last_verified`. Never marks a case `automated`. Ends with a list of drafts, in a suggested order for verification (highest risk first) |
 | `/qa-doctor` | Runs `qa-doctor.mjs` and explains each finding |
 | `/qa-record <feature>` | Writes, updates or **verifies** a feature record and its case file against the code. Reads the code first; marks anything it cannot trace to code as **Assumed**, with who can confirm it. Sets `status: active` and `last_verified` only after checking every claim. The draft count falls by one |
@@ -645,6 +655,26 @@ Every skill is a thin wrapper over the scripts. The work must also run in a plai
 A new repo skips step 2: it writes records as features are built.
 
 **Why steps 1 and 2 are separate.** Step 1 must behave the same in every repo and never change content. Step 2 writes content and can be wrong. An agent that drafts many records at once writes some claims it did not check. Marking them as drafts keeps a wrong claim from reading like a verified one.
+
+### 13.2 What `/qa-init` writes
+
+The skill asks the questions; the installer `skills/qa-init/qa-init.mjs` does the writing, so the install also runs in a plain terminal. `plan` prints what it would do and writes nothing; `apply` does it. It runs only at the root of a git repo.
+
+| Path | Rule |
+|---|---|
+| `scripts/qa-check.mjs`, `scripts/qa-doctor.mjs` | Created when absent. A copy that differs from the plugin's is kept and reported |
+| `qa-kit.json` | Created when absent, from the template, with the answers. With no `package.json`, the `sdlc` steps call the scripts directly |
+| `docs/features/README.md`, the code map (`{ "mappings": [] }`) | Created when absent |
+| The `commit-msg` hook | In `core.hooksPath` (husky's `.husky/_` means `.husky/`), or else `.githooks/`. A new hook runs `node scripts/qa-check.mjs commit-msg "$1" \|\| exit 1`. An existing hook gets that line appended, unless it already runs the check, or has an `exec` line, after which an added line never runs: then the line is a next step |
+| `.gitattributes` | The hook's path with `text eol=lf`, unless every file is already LF. A hook with CRLF line endings does not run |
+| `.github/workflows/qa-kit.yml` | Created when absent, with `QA_TARGET_BRANCH`. A repo whose CI is only `azure-pipelines.yml` or `.gitlab-ci.yml` gets the two steps as a next step instead |
+| The Playwright starter and the example feature (§8.4) | With the automation module on. `playwright.config.ts` only when no `playwright.config.*` exists |
+| `.gitignore` | With the automation module on: `test-results/` and `playwright-report/` |
+| `package.json` | When it exists: the scripts of §8.4 merged; a key that exists is kept. Never created |
+| `govkit.json` | When it exists and the user agrees: the `qa-kit` guardrail (§14.2). With no `package.json`, without `expectsScripts` |
+| `qa-baseline.json` | Last, when absent: `qa-check baseline --write` (§6.7), from the tracked files |
+
+What it leaves to the user, as next steps: turning the hook on (`git config core.hooksPath .githooks`), marking a new hook executable when it is staged, installing Playwright, and replacing an older copy of a script.
 
 ## 14. The doctor — `qa-doctor.mjs`
 
@@ -669,7 +699,7 @@ A new repo skips step 2: it writes records as features are built.
 | automation | `specGlob`, and a reader that this version builds |
 | index | The data index file |
 
-The doctor finds the hook through `core.hooksPath`, or else the repo's hooks folder. It reads CI files from `.github/workflows/`, `azure-pipelines.yml` and `.gitlab-ci.yml`.
+The doctor finds the hook through `core.hooksPath` (when it is husky's `.husky/_`, in `.husky/`), or else the repo's hooks folder. It reads CI files from `.github/workflows/`, `azure-pipelines.yml` and `.gitlab-ci.yml`.
 
 **Companions:** a companion is OK when `<name>.json` exists at the repo root. With `status: planned` and no such file, it is PLANNED, with its issue link (`issue` may be `null` until the issue exists). Any other status with no such file is MISSING.
 

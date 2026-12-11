@@ -159,6 +159,67 @@ test('a baseline lists only unlinked tests: other link checks still apply to its
   assert.deepEqual(r.problems.map((p) => p.id), ['L2'], r.output);
 });
 
+// The pass-baseline repo without its baseline file: qa-check baseline must find the same entries.
+function withoutBaseline(t) {
+  const root = fixture(t, 'pass-baseline');
+  git(root, 'rm', '-q', '-f', 'qa-baseline.json');
+  return root;
+}
+
+test('baseline prints the entries M3 and L1 would report, sorted, and writes nothing', (t) => {
+  const root = withoutBaseline(t);
+  // A test file and a mustMapExceptions path are not unmapped; a spec under unlinkedDirs is not unlinked.
+  writeFileSync(join(root, 'src/search/index.test.ts'), 'test("x", () => {});\n');
+  writeFileSync(join(root, 'src/generated.ts'), 'export {};\n');
+  writeFileSync(join(root, 'src/alpha.ts'), 'export {};\n');
+  writeFileSync(join(root, 'e2e/smoke/empty.spec.ts'), '// no tests yet\n');
+  const m = JSON.parse(readFileSync(join(root, 'qa-kit.json'), 'utf8'));
+  m.settings.mustMapExceptions = ['src/generated.ts'];
+  writeFileSync(join(root, 'qa-kit.json'), JSON.stringify(m));
+  git(root, 'add', '-A');
+  const r = qaCheck(root, 'baseline');
+  assert.equal(r.code, 0, r.output);
+  assert.deepEqual(JSON.parse(r.stdout), { unmapped: ['src/alpha.ts', 'src/search/index.ts'], unlinkedSpecs: ['e2e/smoke/old.spec.ts'] });
+  assert.equal(existsSync(join(root, 'qa-baseline.json')), false);
+});
+
+test('baseline --write creates the baseline, and then qa-check all passes', (t) => {
+  const root = withoutBaseline(t);
+  const r = qaCheck(root, 'baseline', '--write');
+  assert.equal(r.code, 0, r.output);
+  assert.match(r.stdout, /wrote qa-baseline\.json: 1 unmapped path, 1 unlinked spec file\./);
+  assert.equal(readFileSync(join(root, 'qa-baseline.json'), 'utf8'), '{\n  "unmapped": [\n    "src/search/index.ts"\n  ],\n  "unlinkedSpecs": [\n    "e2e/smoke/old.spec.ts"\n  ]\n}\n');
+  git(root, 'add', '-A');
+  const all = qaCheck(root, 'all');
+  assert.equal(all.code, 0, all.output);
+});
+
+test('baseline --write never replaces a baseline: it only shrinks', (t) => {
+  const root = fixture(t, 'pass-baseline');
+  const before = readFileSync(join(root, 'qa-baseline.json'), 'utf8');
+  const r = qaCheck(root, 'baseline', '--write');
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /qa-baseline\.json already exists\. The baseline only shrinks \(K3\)/);
+  assert.equal(readFileSync(join(root, 'qa-baseline.json'), 'utf8'), before);
+});
+
+test('baseline with the automation module off lists no spec files', (t) => {
+  const root = withoutBaseline(t);
+  const m = JSON.parse(readFileSync(join(root, 'qa-kit.json'), 'utf8'));
+  m.modules.automation = { enabled: false, skippedReason: 'no browser tests' };
+  writeFileSync(join(root, 'qa-kit.json'), JSON.stringify(m));
+  const r = qaCheck(root, 'baseline');
+  assert.deepEqual(JSON.parse(r.stdout), { unmapped: ['src/search/index.ts'], unlinkedSpecs: [] });
+});
+
+test('baseline without a code map says how to create one', (t) => {
+  const root = withoutBaseline(t);
+  git(root, 'rm', '-q', '-f', 'scripts/source-doc-map.json');
+  const r = qaCheck(root, 'baseline');
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /The code map does not exist/);
+});
+
 test('coverage counts the baseline', (t) => {
   const r = qaCheck(fixture(t, 'pass-baseline'), 'coverage');
   assert.equal(r.code, 0, r.output);

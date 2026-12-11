@@ -7856,7 +7856,6 @@ function checkMap(cfg, features, report) {
   const files = trackedFiles(root);
   const dirPrefix = `${features.dirRel}/`;
   const isFeatureDoc = (p) => p.startsWith(dirPrefix) && (p.endsWith(".md") || p.endsWith(settings.casesSuffix)) && p !== dirPrefix + settings.records.readme;
-  const recordPaths = new Set(features.records.map((r) => r.rel));
   for (const m of mappings) {
     for (const doc of m.docs) {
       if (isFeatureDoc(doc) && !existsSync(join(root, doc))) {
@@ -7873,27 +7872,35 @@ function checkMap(cfg, features, report) {
       report.add("M2", r.rel, `The record maps from no code. ${why}. Add a mapping in ${settings.codeMap} from the feature's code to this record.`);
     }
   }
-  const baseline = loadBaseline(cfg, report);
-  const unmapped = new Set(baseline.unmapped);
-  const mapsToRecord = (f) => mappings.some((m) => m.docs.some((d) => recordPaths.has(d)) && matchesAny(f, m.source));
-  for (const f of files) {
-    if (!matchesAny(f, settings.mustMap) || matchesAny(f, settings.mustMapExceptions) || isTestFile(cfg, f) || unmapped.has(f)) continue;
+  const baseline2 = loadBaseline(cfg, report);
+  const unmapped = new Set(baseline2.unmapped);
+  const mapsToRecord = recordMapper(mappings, features);
+  for (const f of mustMapFiles(cfg, files)) {
+    if (unmapped.has(f)) continue;
     if (!mapsToRecord(f)) {
       report.add("M3", f, `The file matches mustMap but maps to no record. Add it to a mapping in ${settings.codeMap}, or, if it is never a feature, to mustMapExceptions in ${MANIFEST}.`);
     }
   }
   const tracked = new Set(files);
   const stale = (p, why) => report.add("M4", settings.baseline, `${p} ${why}. Remove it from the baseline.`);
-  for (const p of baseline.unmapped) {
+  for (const p of baseline2.unmapped) {
     if (!tracked.has(p)) stale(p, 'is in "unmapped" but no longer exists');
     else if (mapsToRecord(p)) stale(p, 'is in "unmapped" but now maps to a record');
   }
-  for (const p of baseline.unlinkedSpecs) {
+  for (const p of baseline2.unlinkedSpecs) {
     if (!tracked.has(p)) stale(p, 'is in "unlinkedSpecs" but no longer exists');
     else if (findTests(readText(join(root, p))).every((t) => titleIds(cfg, t.title).length > 0)) {
       stale(p, 'is in "unlinkedSpecs" but every test in it now names a case');
     }
   }
+}
+function recordMapper(mappings, features) {
+  const recordPaths = new Set(features.records.map((r) => r.rel));
+  return (f) => mappings.some((m) => m.docs.some((d) => recordPaths.has(d)) && matchesAny(f, m.source));
+}
+function mustMapFiles(cfg, files) {
+  const { settings } = cfg;
+  return files.filter((f) => matchesAny(f, settings.mustMap) && !matchesAny(f, settings.mustMapExceptions) && !isTestFile(cfg, f));
 }
 var EMPTY_BASELINE = { unmapped: [], unlinkedSpecs: [] };
 function parseBaseline(text) {
@@ -7913,10 +7920,39 @@ function loadBaseline(cfg, report) {
   const rel = cfg.settings.baseline;
   const path = join(cfg.root, rel);
   if (!existsSync(path)) return EMPTY_BASELINE;
-  const baseline = parseBaseline(readText(path));
-  if (!baseline.error) return baseline;
-  report?.add("M4", rel, `${baseline.error}. Fix it, or delete the file if nothing is left in it.`);
+  const baseline2 = parseBaseline(readText(path));
+  if (!baseline2.error) return baseline2;
+  report?.add("M4", rel, `${baseline2.error}. Fix it, or delete the file if nothing is left in it.`);
   return EMPTY_BASELINE;
+}
+function baselineFromRepo(cfg) {
+  const features = loadFeatures(cfg);
+  const report = new Report();
+  const mappings = loadCodeMap(cfg, report);
+  if (!mappings) throw new UsageError(report.problems[0].message);
+  const files = trackedFiles(cfg.root);
+  const mapsToRecord = recordMapper(mappings, features);
+  const unmapped = mustMapFiles(cfg, files).filter((f) => !mapsToRecord(f));
+  const unlinkedSpecs = !cfg.automation.enabled || !cfg.automation.specGlob ? [] : linkedSpecFiles(cfg, files).filter(
+    (f) => findTests(readText(join(cfg.root, f))).some((t) => titleIds(cfg, t.title).length === 0)
+  );
+  return { unmapped: unmapped.sort(), unlinkedSpecs: unlinkedSpecs.sort() };
+}
+function baseline(cfg, flags) {
+  const data = baselineFromRepo(cfg);
+  const text = `${JSON.stringify(data, null, 2)}
+`;
+  if (!flags.write) {
+    process.stdout.write(text);
+    return 0;
+  }
+  const rel = cfg.settings.baseline;
+  if (existsSync(join(cfg.root, rel))) {
+    throw new UsageError(`${rel} already exists. The baseline only shrinks (K3): remove entries as you map code and link tests, and never write it again.`);
+  }
+  writeFileSync(join(cfg.root, rel), text);
+  console.log(`qa-check baseline: wrote ${rel}: ${data.unmapped.length} unmapped path${data.unmapped.length === 1 ? "" : "s"}, ${data.unlinkedSpecs.length} unlinked spec file${data.unlinkedSpecs.length === 1 ? "" : "s"}.`);
+  return 0;
 }
 var TEST_MODIFIERS = /* @__PURE__ */ new Set(["only", "skip", "fixme", "fail", "slow"]);
 function readString(src, i) {
@@ -7987,15 +8023,19 @@ function titleIds(cfg, title) {
 function normalizePath(p) {
   return p.replace(/\\/g, "/").replace(/^\.\//, "");
 }
+function linkedSpecFiles(cfg, files) {
+  const dirs = cfg.automation.unlinkedDirs.map((d) => normalizePath(d).replace(/\/?$/, "/"));
+  return files.filter((f) => matchesAny(f, [cfg.automation.specGlob]) && !dirs.some((d) => f.startsWith(d)));
+}
 function checkLinks(cfg, features, report) {
   const { root } = cfg;
-  const { specGlob, unlinkedDirs } = cfg.automation;
+  const { specGlob } = cfg.automation;
   if (!specGlob) {
     throw new UsageError(`The automation module is on but has no specGlob. Set modules.automation.specGlob in ${MANIFEST}, for example "e2e/**/*.spec.ts".`);
   }
-  const dirs = unlinkedDirs.map((d) => normalizePath(d).replace(/\/?$/, "/"));
-  const specs = trackedFiles(root).filter((f) => matchesAny(f, [specGlob]));
-  const linked = specs.filter((f) => !dirs.some((d) => f.startsWith(d)));
+  const files = trackedFiles(root);
+  const specs = files.filter((f) => matchesAny(f, [specGlob]));
+  const linked = linkedSpecFiles(cfg, files);
   const cases = /* @__PURE__ */ new Map();
   for (const f of features.caseFiles) {
     for (const c of casesOf(f)) {
@@ -8040,8 +8080,8 @@ function checkLinks(cfg, features, report) {
   }
 }
 function baselineSize(cfg) {
-  const baseline = loadBaseline(cfg, null);
-  return baseline.unmapped.length + baseline.unlinkedSpecs.length;
+  const baseline2 = loadBaseline(cfg, null);
+  return baseline2.unmapped.length + baseline2.unlinkedSpecs.length;
 }
 function coverage(cfg, features) {
   const isBrowserLink = (p) => isBrowserSpec(cfg, p);
@@ -8550,7 +8590,7 @@ function printReport(label, report) {
   return 1;
 }
 var VALUE_OPTIONS = { select: ["feature", "priority", "type", "role", "tag", "format"] };
-var SWITCH_OPTIONS = { index: ["check"] };
+var SWITCH_OPTIONS = { index: ["check"], baseline: ["write"] };
 function parseArgs(argv) {
   const opts = { command: null, args: [], flags: {}, root: process.cwd() };
   const options = [];
@@ -8581,7 +8621,7 @@ function parseArgs(argv) {
   if (opts.args.length > want) throw new UsageError(`Unexpected argument "${opts.args[want]}".`);
   return opts;
 }
-var USAGE = "Usage: node scripts/qa-check.mjs <records|cases|map|links|coverage|all|select [options]|index [--check]|commit-msg <file>|commit-range <base> <head>> [--root <dir>]";
+var USAGE = "Usage: node scripts/qa-check.mjs <records|cases|map|links|coverage|all|select [options]|index [--check]|baseline [--write]|commit-msg <file>|commit-range <base> <head>> [--root <dir>]";
 function main(argv) {
   const opts = parseArgs(argv);
   if (!opts.command) throw new UsageError(USAGE);
@@ -8607,6 +8647,8 @@ function main(argv) {
     case "index":
       if (opts.flags.check) return printReport("index", runChecks(cfg, ["records", "cases", "index"]));
       return writeIndex(cfg);
+    case "baseline":
+      return baseline(cfg, opts.flags);
     case "commit-msg":
       if (opts.args.length === 0) throw new UsageError("commit-msg needs the commit message file: the hook's $1.");
       if (!existsSync(opts.args[0])) throw new UsageError(`The commit message file ${opts.args[0]} does not exist.`);
