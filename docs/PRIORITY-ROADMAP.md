@@ -53,7 +53,7 @@ After Phase 4b the kit is usable: a `dev` → `main` PR makes it installable.
 - Done: `skills/qa-init/SKILL.md` and its installer `qa-init.mjs` (spec §13.2): preflight; questions with defaults (automation, spec glob, example feature, `mustMap`, govkit entry); non-destructive, idempotent install; `package.json` script merge; summary and next steps. The case ID pattern keeps its default and the test accounts stay placeholders, both edited after install (DEC-019).
 - Done: `skills/qa-doctor/SKILL.md`.
 - Done: CI runs `claude plugin validate`. The `CLAUDE.md` warning stays, as in govkit and docs-kit (DEC-020).
-- Before the `dev` → `main` PR: the plugin icon (`ICON_MISSING`): a square PNG, 512–2048 px. The first one saved in the developer portal stays the listing icon.
+- Deferred: the plugin icon (`ICON_MISSING`). The warning does not block validation or install from GitHub, so qa-kit goes to `main` without one. Before any kit is submitted to the plugin directory, design one icon family for all the kits: a square PNG, 512–2048 px each. The first icon saved in the developer portal stays the listing icon.
 
 ### Phase 5 — Authoring skills
 
