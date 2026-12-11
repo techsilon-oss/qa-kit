@@ -16,8 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node: [22, 24]
+        # Every supported Node LTS line (KIT-STANDARD.md, "Runtimes and dependencies").
+        node: [22, 24, 26]
     env:
+      # On a Dependabot branch this comes from the Dependabot secret of the same name.
       PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
     steps:
       - uses: actions/checkout@v7

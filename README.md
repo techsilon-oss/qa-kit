@@ -130,6 +130,8 @@ npm install   # also points git at .githooks/
 npm test      # private-terms check, then the node:test suite
 ```
 
+Dependabot opens weekly PRs into `dev` for the dev dependencies and the actions. A bump of `yaml` or `esbuild` fails `npm test` until you run `npm run build` on its branch and commit the rebuilt `qa-check.mjs`.
+
 Every merge to `main` changes the version in `.claude-plugin/plugin.json` and `package.json`, and adds its heading to `CHANGELOG.md`: Claude Code updates an installed plugin only when that version changes. Before 0.1.0 the versions are `0.1.0-pre.1`, `0.1.0-pre.2`, and so on. `npm test` checks that the three agree.
 
 Before you change a manifest in `.claude-plugin/`, run `claude plugin validate .` (CI runs it too). It warns that `CLAUDE.md` at the plugin root is not loaded as context: that file is for working on qa-kit, not for users of the plugin.
@@ -149,12 +151,13 @@ It runs in four places:
 | `npm test` | Every test run | `.private-terms` |
 | CI | Every push, on any branch | The `PRIVATE_TERMS` secret |
 
-### The two copies of the list
+### The three copies of the list
 
 | Copy | Where | Format | Role |
 |---|---|---|---|
 | `.private-terms` | The repo root on your machine. Git-ignored, never committed | One term per line. A term may contain spaces. Empty lines and lines that start with `#` are ignored | **The master copy.** Edit only this one |
 | `PRIVATE_TERMS` | GitHub → the repo → Settings → Secrets and variables → Actions | All terms on one line, separated by commas. No quotes. No spaces around the commas | The copy CI reads. GitHub never shows its value again, so always rebuild it from the master copy |
+| `PRIVATE_TERMS` for Dependabot | GitHub → the repo → Settings → Secrets and variables → Dependabot | The same as the Actions secret | The copy CI reads on a Dependabot branch: Dependabot's runs cannot read Actions secrets. Rebuild it with the Actions secret |
 
 On a new machine, copy `.private-terms` from a machine that has it. The repo does not hold it, and GitHub cannot give it back.
 
@@ -167,25 +170,29 @@ On a new machine, copy `.private-terms` from a machine that has it. The repo doe
    npm run check:private-terms
    ```
 
-3. Replace the secret from the file. Run one of these from the repo root. Each one reads the file, drops comments and empty lines, joins the terms with commas, and sends the result to `gh secret set` on standard input, so no term appears in the command line or your shell history.
+3. Replace both secrets from the file. Run one of these from the repo root. Each one reads the file, drops comments and empty lines, joins the terms with commas, and sends the result to `gh secret set` on standard input, once for Actions and once for Dependabot, so no term appears in the command line or your shell history.
 
    bash:
 
    ```bash
-   sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^#/d' -e '/^$/d' .private-terms \
-     | paste -sd, - | gh secret set PRIVATE_TERMS --repo techsilon-oss/qa-kit
+   for app in actions dependabot; do
+     sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e '/^#/d' -e '/^$/d' .private-terms \
+       | paste -sd, - | gh secret set PRIVATE_TERMS --app "$app" --repo techsilon-oss/qa-kit
+   done
    ```
 
    PowerShell:
 
    ```powershell
    $OutputEncoding = [System.Text.UTF8Encoding]::new($false)  # keep non-ASCII terms intact
-   ((Get-Content -Encoding UTF8 .private-terms | ForEach-Object { $_.Trim() } |
-     Where-Object { $_ -and -not $_.StartsWith('#') }) -join ',') |
-     gh secret set PRIVATE_TERMS --repo techsilon-oss/qa-kit
+   foreach ($app in 'actions', 'dependabot') {
+     ((Get-Content -Encoding UTF8 .private-terms | ForEach-Object { $_.Trim() } |
+       Where-Object { $_ -and -not $_.StartsWith('#') }) -join ',') |
+       gh secret set PRIVATE_TERMS --app $app --repo techsilon-oss/qa-kit
+   }
    ```
 
-   Checked with gh 2.96.0: `gh secret set <name>` reads the value from standard input when `--body` is not given.
+   Checked with gh 2.96.0: `gh secret set <name>` reads the value from standard input when `--body` is not given, and `--app` takes `actions` or `dependabot`.
 
 4. Check that CI and your machine agree. Open the latest CI run, step **Check private terms**. It prints `check-private-terms: OK (<n> terms from PRIVATE_TERMS)`. `<n>` must equal the count that `npm run check:private-terms` prints locally.
 

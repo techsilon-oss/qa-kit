@@ -1,0 +1,30 @@
+# Keeps the dev dependencies and the actions current (KIT-STANDARD.md, "Runtimes and
+# dependencies"). Aimed at dev, like every change.
+#
+# A bump of yaml or esbuild changes what `npm run build` makes, so `npm test` fails on
+# that PR until someone runs `npm run build` on its branch and commits the result.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      npm:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        update-types: [minor, patch]
