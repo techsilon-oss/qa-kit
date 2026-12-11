@@ -1,0 +1,19 @@
+docs/PROJECT-HUB.md
+  s_ea61bafd530159::t_0f58060de1fe71 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "061ec068580f3b31584f252cf17d1a955c1e09ef",
+  "prompts": {},
+  "sessions": {
+    "s_ea61bafd530159": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c5c86d34-9541-423a-9811-4d9ea0436e93",
+        "model": "unknown"
+      },
+      "human_author": "Sujit Gangadharan <45203324+jisujit@users.noreply.github.com>"
+    }
+  }
+}
