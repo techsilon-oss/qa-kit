@@ -782,7 +782,7 @@ Security scans are not a QA Kit companion. They belong to the security kit that 
 ## 17. Engineering rules for the kit itself
 
 - Runners (`qa-check.mjs`, `qa-doctor.mjs`) use Node built-ins plus **one** dependency in `qa-check.mjs`: the `yaml` npm package, built into the vendored file. `qa-kit` pins its version. Verify the current version of `yaml` before you change the pin.
-- Node 22 or later.
+- Node 22 or later. The minimum is the oldest Node LTS line that is still supported, and CI tests every supported LTS line ([kit standard](https://github.com/techsilon-oss/.github/blob/main/KIT-STANDARD.md), "Runtimes and dependencies"). Node 22 reaches its end of life on 2027-04-30; the first release after that date requires Node 24.
 - `qa-check.mjs` ships as one file with `yaml` built in, so that a repository with no `package.json` (for example Java, .NET or Python) needs only Node (decided 2026-12-10). The readable source is `src/qa-check.mjs` in `qa-kit`. `npm run build` makes the vendored file with esbuild, a pinned dev dependency; the file's header names the `yaml` version and carries its licence notice. `npm test` fails when the vendored file does not match a fresh build. Edit the source, never the vendored file.
 - Tests use `node:test`, with fixture repos under `test/fixtures/`. Every check ID (R1…L6, K1–K4) has a passing and a failing fixture.
 - Vendored files are copied verbatim into a repo, and the manifest records `vendoredVersion`. Fix bugs in `qa-kit`, never in a copy.

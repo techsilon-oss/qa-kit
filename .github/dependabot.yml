@@ -1,0 +1,35 @@
+# Keeps the dev dependencies and the actions current (KIT-STANDARD.md, "Runtimes and
+# dependencies"). Aimed at dev, like every change.
+#
+# A bump of yaml or esbuild changes what `npm run build` makes, so `npm test` fails on
+# that PR until someone runs `npm run build` on its branch and commits the result.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      npm:
+        update-types: [minor, patch]
+    ignore:
+      # The types follow the minimum Node (22), not the newest: the Playwright
+      # starter must type-check for a repo on the minimum.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        update-types: [minor, patch]

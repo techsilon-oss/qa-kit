@@ -4,6 +4,15 @@ All notable changes to QA Kit. The format follows [Keep a Changelog](https://kee
 
 ## Unreleased
 
+### Added
+
+- Dependabot (`.github/dependabot.yml`): weekly updates for the dev dependencies and the actions, aimed at `dev`. The `PRIVATE_TERMS` secret is now also a Dependabot secret; the README shows how to set both.
+- CI tests Node 22, 24 and 26: every supported Node LTS line.
+
+### Spec changes
+
+- **Node (§17):** the minimum Node is the oldest supported LTS line, and CI tests every supported LTS line, as the kit standard says. Node 22 reaches its end of life on 2027-04-30.
+
 ## 0.1.0-pre.1 — 2026-12-10
 
 The first release on `main`: the checks, `/qa-init` and `/qa-doctor`. The authoring skills come in Phase 5; 0.1.0 is the release that has them. Until then each merge to `main` is the next `0.1.0-pre.N`.
