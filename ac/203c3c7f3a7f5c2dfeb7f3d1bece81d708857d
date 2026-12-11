@@ -1,0 +1,35 @@
+.claude-plugin/plugin.json
+  s_ea61bafd530159::t_cacb0f743a8d11 4
+CHANGELOG.md
+  s_ea61bafd530159::t_9a5af2550839b1 7-10
+CLAUDE.md
+  s_ea61bafd530159::t_7d5f727783da66 11
+README.md
+  s_ea61bafd530159::t_fe4ee2f08f7447 3,45,52-53,133-134
+docs/PRIORITY-ROADMAP.md
+  s_ea61bafd530159::t_7e2cf38153e639 56
+docs/PROJECT-HUB.md
+  s_ea61bafd530159::t_1e8681057af55d 9,57-59
+package-lock.json
+  s_ea61bafd530159::t_6bb61a63d7f5c6 3,9
+package.json
+  s_ea61bafd530159::t_cb49735379edca 3
+test/version.test.mjs
+  s_ea61bafd530159::t_47412c9a3e3e43 1-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ac203c3c7f3a7f5c2dfeb7f3d1bece81d708857d",
+  "prompts": {},
+  "sessions": {
+    "s_ea61bafd530159": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c5c86d34-9541-423a-9811-4d9ea0436e93",
+        "model": "unknown"
+      },
+      "human_author": "Sujit Gangadharan <45203324+jisujit@users.noreply.github.com>"
+    }
+  }
+}
