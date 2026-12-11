@@ -1,0 +1,21 @@
+docs/PRIORITY-ROADMAP.md
+  s_ea61bafd530159::t_b85a9b847e8e46 56
+docs/PROJECT-HUB.md
+  s_ea61bafd530159::t_5a34c62a18aa11 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5099a5b53464cee1bd5d04d2989fb34501f4548f",
+  "prompts": {},
+  "sessions": {
+    "s_ea61bafd530159": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c5c86d34-9541-423a-9811-4d9ea0436e93",
+        "model": "unknown"
+      },
+      "human_author": "Sujit Gangadharan <45203324+jisujit@users.noreply.github.com>"
+    }
+  }
+}
