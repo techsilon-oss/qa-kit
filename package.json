@@ -1,0 +1,35 @@
+{
+  "name": "qa-kit",
+  "version": "0.1.0-pre.1",
+  "private": true,
+  "description": "Feature records, test cases and the checks that keep them in step with the code.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "prepare": "node scripts/install-hooks.mjs",
+    "check:private-terms": "node scripts/check-private-terms.mjs",
+    "test": "node scripts/check-private-terms.mjs && node scripts/run-tests.mjs",
+    "build": "node scripts/build-qa-check.mjs",
+    "build:check": "node scripts/build-qa-check.mjs --check",
+    "typecheck:templates": "tsc -p tsconfig.templates.json",
+    "release-gate": "tsx scripts/release-gate.ts",
+    "release-gate:full": "tsx scripts/release-gate.ts --full",
+    "docs:sync-check": "node scripts/docs-sync-check.mjs",
+    "docs:sync-check:ci": "node scripts/docs-sync-check.mjs --ci",
+    "sdlc-docs:audit": "node scripts/sdlc-docs.mjs audit --warn",
+    "sdlc-docs:gate": "node scripts/sdlc-docs.mjs audit --gate",
+    "sdlc-docs:report": "node scripts/sdlc-docs.mjs report",
+    "govkit:doctor": "node scripts/govkit-doctor.mjs",
+    "govkit:config": "node scripts/govkit-doctor.mjs config"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2",
+    "yaml": "2.9.1"
+  }
+}

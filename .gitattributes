@@ -1,0 +1,17 @@
+# Store every text file with LF line endings.
+# The git hooks in .githooks/ depend on it: with CRLF, "#!/bin/sh\r" names an
+# interpreter that does not exist, and git skips a hook it cannot run.
+* text=auto eol=lf
+
+# Genuinely binary — never touch these.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+
+# Built from src/qa-check.mjs by npm run build. Collapsed in diffs.
+skills/qa-init/templates/scripts/qa-check.mjs linguist-generated=true

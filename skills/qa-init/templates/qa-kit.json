@@ -1,0 +1,44 @@
+{
+  "$comment": "QA Kit manifest. Declared state; qa-doctor compares it with what is on disk.",
+  "qaKitVersion": "0.1.0",
+  "implementation": "vendored",
+  "modules": {
+    "core": { "enabled": true },
+    "automation": {
+      "enabled": true,
+      "reader": "playwright",
+      "specGlob": "e2e/**/*.spec.ts",
+      "unlinkedDirs": ["e2e/visual/"],
+      "tiers": { "smoke": "@smoke", "extended": "@extended" }
+    },
+    "index": { "enabled": false, "skippedReason": "Nothing reads the data index yet.", "file": "qa-index.json" },
+    "results": { "status": "planned", "plannedIn": "0.2.0" },
+    "documents": { "status": "planned", "plannedIn": "0.2.0" },
+    "testManager": { "status": "planned", "plannedIn": "0.2.0" }
+  },
+  "settings": {
+    "featuresDir": "docs/features",
+    "casesSuffix": ".cases.yaml",
+    "caseIdPattern": "^[A-Z]{2,5}-\\d{2,3}$",
+    "codeMap": "scripts/source-doc-map.json",
+    "mustMap": [],
+    "mustMapExceptions": [],
+    "testFilePatterns": ["*.test.*", "*.spec.*"],
+    "baseline": "qa-baseline.json",
+    "trailers": { "recordReviewed": "Docs-Reviewed", "testReviewed": "Test-Reviewed" },
+    "allowed": { "roles": [], "environments": [] },
+    "tagRules": [],
+    "values": { "file": null }
+  },
+  "sdlc": {
+    "plan": "/qa-plan",
+    "beforePr": "npm run qa:check",
+    "sessionClose": "npm run qa:coverage"
+  },
+  "companions": [
+    { "name": "qa-kit-a11y", "status": "planned", "issue": null },
+    { "name": "qa-kit-load", "status": "planned", "issue": null },
+    { "name": "qa-kit-recon", "status": "planned", "issue": null },
+    { "name": "qa-kit-restore", "status": "planned", "issue": null }
+  ]
+}

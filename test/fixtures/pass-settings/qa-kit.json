@@ -1,0 +1,40 @@
+{
+  "qaKitVersion": "0.1.0",
+  "implementation": "vendored",
+  "modules": {
+    "core": {
+      "enabled": true
+    },
+    "automation": {
+      "enabled": true,
+      "reader": "playwright",
+      "specGlob": "e2e/**/*.spec.ts",
+      "unlinkedDirs": [
+        "e2e/visual/"
+      ]
+    }
+  },
+  "settings": {
+    "mustMap": [
+      "src/**"
+    ],
+    "mustMapExceptions": [],
+    "allowed": {
+      "roles": [
+        "visitor"
+      ],
+      "environments": [
+        "staging"
+      ]
+    },
+    "tagRules": [
+      {
+        "tag": "smoke",
+        "priority": "P0"
+      }
+    ],
+    "values": {
+      "file": "config/values.yaml"
+    }
+  }
+}

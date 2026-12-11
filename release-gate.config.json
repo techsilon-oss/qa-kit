@@ -1,0 +1,8 @@
+{
+  "junitPath": "test-results/junit.xml",
+  "reportPath": "test-results/release-gate-report.md",
+  "checks": [
+    { "label": "Private terms and tests", "ciJob": "test", "cmd": "npm test" },
+    { "label": "Type-check the TypeScript templates", "ciJob": "test", "cmd": "npm run typecheck:templates" }
+  ]
+}

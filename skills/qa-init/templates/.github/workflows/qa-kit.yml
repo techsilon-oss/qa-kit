@@ -1,0 +1,68 @@
+# QA Kit checks. Installed by /qa-init from techsilon-oss/qa-kit. Fix bugs there,
+# never in a copy.
+#
+# "qa-check all" runs the record, case and code-map checks, and the link and
+# data-index checks when their module is on.
+# "qa-check commit-range" runs K1–K4 over the pushed or proposed commits.
+# It catches a commit that skipped the commit-msg hook: one made with
+# --no-verify, from the web editor, or on a machine without the hook.
+name: QA Kit
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # The branch that pull requests target. For a dev → main flow, set it to dev.
+  QA_TARGET_BRANCH: main
+
+jobs:
+  qa-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # commit-range reads the commits of the range
+
+      # qa-check.mjs has its one package built in: it needs Node, not npm ci.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Records, cases and the code map
+        run: node scripts/qa-check.mjs all
+
+      # The range to check:
+      #   a pull request:                  the merge base with its target .. its head
+      #   a push to another branch:        the merge base with QA_TARGET_BRANCH .. the pushed tip
+      #   a push to QA_TARGET_BRANCH:      the tip before the push .. the pushed tip
+      - name: Records and tests changed with the code (K1–K4)
+        env:
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ github.ref_name }}
+          BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.ref }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            head="$PR_HEAD"
+            base=$(git merge-base "origin/$PR_BASE" "$head")
+          elif [ "$BRANCH" = "$QA_TARGET_BRANCH" ]; then
+            head="$GITHUB_SHA"
+            if ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+              echo "::warning::The tip before this push is not in the history (a first push, or a force push), so there is no range to check."
+              exit 0
+            fi
+            base="$BEFORE"
+          else
+            head="$GITHUB_SHA"
+            if ! git rev-parse --verify -q "origin/$QA_TARGET_BRANCH" >/dev/null; then
+              echo "::error::The branch $QA_TARGET_BRANCH does not exist on origin. Set QA_TARGET_BRANCH in this workflow to the branch that pull requests target."
+              exit 1
+            fi
+            base=$(git merge-base "origin/$QA_TARGET_BRANCH" "$head")
+          fi
+          node scripts/qa-check.mjs commit-range "$base" "$head"
