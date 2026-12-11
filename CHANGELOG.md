@@ -15,6 +15,7 @@ All notable changes to QA Kit. The format follows [Keep a Changelog](https://kee
 - `qa-check links`: L1–L6, browser tests ↔ cases. `qa-check all` runs it when the automation module is on.
 - `skills/qa-init/templates/docs/features/README.md`: how to write a record and a case file, the writing rules, the layer rule, linking and tiers, the rules for reliable browser tests, and the commit trailers.
 - CI workflow: runs on every push and on pull requests from forks; Node 22 and 24; private-terms check from the `PRIVATE_TERMS` secret, then `npm test`.
+- CI runs `claude plugin validate` on the plugin and the marketplace manifests, with Claude Code pinned at 2.1.312 as in govkit and docs-kit.
 - README section "Maintaining the private-terms guard".
 - Plugin manifests checked with `claude plugin validate --strict`. The marketplace entry no longer repeats `version`; `plugin.json` holds it.
 - govkit guardrails for this repo (`govkit.json`, govkit 0.5.0): `CLAUDE.md`, the trackers `docs/PROJECT-HUB.md` and `docs/PRIORITY-ROADMAP.md`, the release gate, the pre-push hook, doc-sync and docs-sync-check. Branch flow `dev` → `main`. Status moved from the README to the trackers.
