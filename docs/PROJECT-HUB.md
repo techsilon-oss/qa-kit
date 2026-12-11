@@ -9,7 +9,7 @@ Last checked: 2026-12-10
 - **Stage:** pre-release. v0.1 is being built in phases on `dev`. Nothing is on `main` yet, and nothing is tagged. The README says "Pre-release. Not ready to install."
 - **Health:** run `npm test` for the test results, and see the latest CI run with `gh run list --branch dev --limit 1`. `claude plugin validate .` checks the plugin manifests; CI runs it.
 - **Done:** Phases 0–4a. The spec ([`SPEC.md`](SPEC.md)), the private-terms guard and CI; `qa-check` with `records`, `cases`, `map` (with the baseline), `links`, `coverage`, `all`, `select`, `index`, `commit-msg` and `commit-range`; `qa-doctor`; the templates `docs/features/README.md`, `qa-kit.json`, the CI workflow, and the Playwright starter with the example feature. [`CHANGELOG.md`](../CHANGELOG.md) lists every addition and every spec change.
-- **Now:** Phase 4b is built: `yaml` in `qa-check.mjs`, the doctor without npm, `/qa-init`, `/qa-doctor` and `qa-check baseline`. Next: the `dev` → `main` PR (the icon is deferred) (see [`PRIORITY-ROADMAP.md`](PRIORITY-ROADMAP.md)).
+- **Now:** Phase 4b is built: `yaml` in `qa-check.mjs`, the doctor without npm, `/qa-init`, `/qa-doctor` and `qa-check baseline`. Next: the `dev` → `main` PR. The icon is deferred (see [`PRIORITY-ROADMAP.md`](PRIORITY-ROADMAP.md)).
 
 ## Key Decisions Log
 
