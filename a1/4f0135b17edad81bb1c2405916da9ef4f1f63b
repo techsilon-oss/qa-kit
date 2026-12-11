@@ -1,0 +1,29 @@
+.github/workflows/ci.yml
+  s_ea61bafd530159::t_26947dd0f6428c 42-49
+CHANGELOG.md
+  s_ea61bafd530159::t_4c3d077d0367c3 18
+CLAUDE.md
+  s_ea61bafd530159::t_ea2042d1a47698 10
+README.md
+  s_ea61bafd530159::t_0dea788d6af567 131
+docs/PRIORITY-ROADMAP.md
+  s_ea61bafd530159::t_1a27ed5310f53e 55-56
+docs/PROJECT-HUB.md
+  s_ea61bafd530159::t_8fab7784c37b68 10,12,57-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a14f0135b17edad81bb1c2405916da9ef4f1f63b",
+  "prompts": {},
+  "sessions": {
+    "s_ea61bafd530159": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c5c86d34-9541-423a-9811-4d9ea0436e93",
+        "model": "unknown"
+      },
+      "human_author": "Sujit Gangadharan <45203324+jisujit@users.noreply.github.com>"
+    }
+  }
+}
