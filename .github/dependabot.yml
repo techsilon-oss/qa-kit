@@ -16,6 +16,11 @@ updates:
     groups:
       npm:
         update-types: [minor, patch]
+    ignore:
+      # The types follow the minimum Node (22), not the newest: the Playwright
+      # starter must type-check for a repo on the minimum.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
