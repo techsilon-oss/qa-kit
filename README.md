@@ -128,7 +128,7 @@ npm install   # also points git at .githooks/
 npm test      # private-terms check, then the node:test suite
 ```
 
-Before you change a manifest in `.claude-plugin/`, run `claude plugin validate . --strict`.
+Before you change a manifest in `.claude-plugin/`, run `claude plugin validate .` (CI runs it too). It warns that `CLAUDE.md` at the plugin root is not loaded as context: that file is for working on qa-kit, not for users of the plugin.
 
 ## Maintaining the private-terms guard
 

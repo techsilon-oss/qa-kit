@@ -39,3 +39,11 @@ jobs:
       # The Playwright starter is copied into other repos: it must compile
       # against the Playwright version in package.json.
       - run: npm run typecheck:templates
+      # Same pinned Claude Code as govkit and docs-kit. Not --strict: it warns
+      # that CLAUDE.md at the plugin root is not shipped, which is intended
+      # (the file is for contributors). Once is enough, so only on Node 24.
+      - name: Validate the plugin and the marketplace manifests
+        if: matrix.node == 24
+        run: |
+          npx -y @anthropic-ai/claude-code@2.1.312 plugin validate .
+          npx -y @anthropic-ai/claude-code@2.1.312 plugin validate .claude-plugin/marketplace.json

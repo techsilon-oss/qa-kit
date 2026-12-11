@@ -7,9 +7,9 @@ Last checked: 2026-12-10
 ## Current Status
 
 - **Stage:** pre-release. v0.1 is being built in phases on `dev`. Nothing is on `main` yet, and nothing is tagged. The README says "Pre-release. Not ready to install."
-- **Health:** run `npm test` for the test results, and see the latest CI run with `gh run list --branch dev --limit 1`. `claude plugin validate . --strict` checks the plugin manifests.
+- **Health:** run `npm test` for the test results, and see the latest CI run with `gh run list --branch dev --limit 1`. `claude plugin validate .` checks the plugin manifests; CI runs it.
 - **Done:** Phases 0–4a. The spec ([`SPEC.md`](SPEC.md)), the private-terms guard and CI; `qa-check` with `records`, `cases`, `map` (with the baseline), `links`, `coverage`, `all`, `select`, `index`, `commit-msg` and `commit-range`; `qa-doctor`; the templates `docs/features/README.md`, `qa-kit.json`, the CI workflow, and the Playwright starter with the example feature. [`CHANGELOG.md`](../CHANGELOG.md) lists every addition and every spec change.
-- **Now:** Phase 4b is built: `yaml` in `qa-check.mjs`, the doctor without npm, `/qa-init`, `/qa-doctor` and `qa-check baseline`. Next: the two plugin-validate warnings, then the `dev` → `main` PR (see [`PRIORITY-ROADMAP.md`](PRIORITY-ROADMAP.md)).
+- **Now:** Phase 4b is built: `yaml` in `qa-check.mjs`, the doctor without npm, `/qa-init`, `/qa-doctor` and `qa-check baseline`. Next: the plugin icon, then the `dev` → `main` PR (see [`PRIORITY-ROADMAP.md`](PRIORITY-ROADMAP.md)).
 
 ## Key Decisions Log
 
@@ -53,6 +53,9 @@ Last checked: 2026-12-10
 
 ### DEC-013: Guardrails skipped until they apply
 2026-10-27 · `supabase-account` is skipped (this repo uses no Supabase). `versioning` is skipped until v0.1.0 (pre-release). Both reasons are recorded in `govkit.json`. · A skipped guardrail is a recorded decision, not a gap. · Active
+
+### DEC-020: `CLAUDE.md` stays at the root; CI runs `plugin validate` without `--strict`
+2026-12-10 · `claude plugin validate .` warns that `CLAUDE.md` at the plugin root is not loaded as project context. The file stays: it is for working on qa-kit, not for users of the plugin, which is what the warning confirms. CI runs `plugin validate` on the plugin and the marketplace manifests, with Claude Code pinned at 2.1.312, as govkit and docs-kit do. · govkit and docs-kit have the same layout and the same warning, and govkit's doctor expects `CLAUDE.md` at the root. Moving the plugin into a subfolder to silence one warning would make qa-kit unlike its siblings. · Active
 
 ### DEC-019: `/qa-init` is a skill over an installer script
 2026-12-10 · The skill looks and asks; `skills/qa-init/qa-init.mjs` writes (`plan`, `apply`), and `qa-check baseline --write` writes the baseline. It never changes git config: turning on `.githooks/` is a next step. It asks no case ID pattern (the example feature's `EXMP` IDs need the default) and leaves the test accounts as placeholders to edit. The code map it creates is empty. · Spec §13 asks for thin skills whose work also runs in a terminal and CI, and a script can be tested. Setting `core.hooksPath` would silently stop hooks in `.git/hooks`. · Active
